@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="format-detection" content="telephone=no, date=no, email=no, address=no">
   <title>Tragfähigkeit von Betonstützen</title>
   <meta name="description" content="Bewehrte und unbewehrte Stütze nach DIN EN 1992-1-1:2025-09: Nennkrümmungsverfahren und vereinfachtes Verfahren für unbewehrten Beton.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%97%EF%B8%8F%3C/text%3E%3C/svg%3E">
@@ -2841,6 +2842,7 @@ h1 { font-size: 16pt; color: #1f3b57; margin: 0 0 2pt; }
 hr { border: 0; border-top: 0.8pt solid #1f3b57; margin: 0 0 6pt; }
 .notiz { font-size: 8.5pt; margin: 0 0 2pt; }
 .umbruch { break-before: page; }
+.druckleiste { position: sticky; top: 0; background: #fff; padding: 6pt 0; border-bottom: 1px solid #ccc; margin-bottom: 8pt; font-size: 10pt; } .druckleiste button { font-size: 11pt; padding: 5pt 12pt; cursor: pointer; } @media print { .druckleiste { display: none; } }
 .abb { margin: 4pt 0; } .abb svg { width: 100%; max-width: 165mm; height: auto; }
 table { font-size: inherit; } tr { break-inside: avoid; }
 h3 { font-size: 11pt; } h4 { font-size: 10pt; }
@@ -2850,7 +2852,7 @@ h3 { font-size: 11pt; } h4 { font-size: 10pt; }
 <div class="datum">Erstellt am ${jetzt()}</div><hr>
 ${notizen.map((n) => `<div class="notiz">${n}</div>`).join("")}${notizen.length ? '<div style="height:4pt"></div>' : ""}
 ${inhalt}
-<script>window.addEventListener("load", function () { setTimeout(function () { window.focus(); window.print(); }, 400); });<\/script>
+<div class="druckleiste"><button onclick="window.print()">🖨️ Drucken / Als PDF speichern</button> <span>Im Druckdialog als Ziel „Als PDF speichern“ wählen.</span></div>
 </body></html>`;
     const w = window.open("", "_blank");
     if (!w) {
@@ -2860,6 +2862,15 @@ ${inhalt}
     w.document.open();
     w.document.write(doc);
     w.document.close();
+    drucken_spaeter(w);
+  }
+
+  /* Druckdialog im neuen Fenster öffnen, sobald es fertig ist (Edge, Chrome, Firefox) */
+  function drucken_spaeter(w) {
+    let fertig = false;
+    const los = () => { if (fertig) return; fertig = true; try { w.focus(); w.print(); } catch (e) { /* Knopf im Fenster bleibt */ } };
+    if (w.document.readyState === "complete") setTimeout(los, 500);
+    else { w.addEventListener("load", () => setTimeout(los, 300)); setTimeout(los, 1500); }
   }
 
   function pdf_knopf(id, label) {
@@ -3153,8 +3164,9 @@ ${inhalt}
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>vergleich_balken</title>
 <link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital@0;1&display=swap" rel="stylesheet">
 <style>@page{size:160mm 101.6mm;margin:0}body{margin:0}svg{width:160mm;height:101.6mm;display:block}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head>
-<body>${B.svg({})}<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},400);});<\/script></body></html>`);
+<body>${B.svg({})}</body></html>`);
     w.document.close();
+    drucken_spaeter(w);
   }
 
   // ---------------------------------------------------------------------------
