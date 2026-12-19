@@ -2852,7 +2852,7 @@ h3 { font-size: 11pt; } h4 { font-size: 10pt; }
 <div class="datum">Erstellt am ${jetzt()}</div><hr>
 ${notizen.map((n) => `<div class="notiz">${n}</div>`).join("")}${notizen.length ? '<div style="height:4pt"></div>' : ""}
 ${inhalt}
-<div class="druckleiste"><button onclick="window.print()">🖨️ Drucken / Als PDF speichern</button> <span>Im Druckdialog als Ziel „Als PDF speichern“ wählen.</span></div>
+<div class="druckleiste"><button onclick="window.print()"> Als PDF speichern</button> <span></span></div>
 </body></html>`;
     const w = window.open("", "_blank");
     if (!w) {
