@@ -1,0 +1,3311 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tragfähigkeit von Betonstützen</title>
+  <meta name="description" content="Bewehrte und unbewehrte Stütze nach DIN EN 1992-1-1:2025-09: Nennkrümmungsverfahren und vereinfachtes Verfahren für unbewehrten Beton.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%97%EF%B8%8F%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=STIX+Two+Text:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+/* Aussehen wie die Streamlit-Seite */
+:root {
+  --text: #31333f;
+  --text-hell: rgba(49, 51, 63, 0.6);
+  --rand: rgba(49, 51, 63, 0.2);
+  --feld: #f0f2f6;
+  --seite: #f0f2f6;
+  --rot: #ff4b4b;
+  --rot-dunkel: #e03e3e;
+  --breite-seite: 21rem;
+}
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body {
+  margin: 0; color: var(--text); background: #fff;
+  font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  line-height: 1.6;
+}
+a { color: #0068c9; }
+
+/* Laden */
+#laden { padding: 3rem; text-align: center; color: var(--text-hell); }
+
+/* Aufbau */
+.app { display: flex; min-height: 100vh; }
+.seitenleiste {
+  width: var(--breite-seite); flex: 0 0 var(--breite-seite); background: var(--seite);
+  padding: 4rem 1.5rem 2rem; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.haupt { flex: 1 1 auto; min-width: 0; padding: 4rem 3rem 6rem; max-width: 100%; }
+.knopf-leiste {
+  display: none; position: fixed; top: .6rem; left: .6rem; z-index: 30; border: 1px solid var(--rand);
+  background: #fff; border-radius: .5rem; padding: .25rem .6rem; font-size: 1.1rem; cursor: pointer;
+}
+@media (max-width: 900px) {
+  .app { display: block; }
+  .seitenleiste { position: fixed; left: 0; top: 0; z-index: 20; transform: translateX(-100%); transition: transform .2s;
+    box-shadow: 0 0 24px rgba(0,0,0,.2); width: min(var(--breite-seite), 88vw); }
+  .seitenleiste.offen { transform: none; }
+  .knopf-leiste { display: block; }
+  .haupt { padding: 3.5rem 1rem 4rem; }
+}
+
+h1 { font-size: 2.75rem; font-weight: 700; margin: 0 0 .2rem; line-height: 1.2; }
+h2 { font-size: 1.6rem; margin: .6rem 0 .4rem; }
+h3 { font-size: 1.3rem; }
+h4 { font-size: 1.15rem; margin: 1rem 0 .4rem; }
+.seitenleiste h2 { font-size: 1.5rem; margin: 0 0 .2rem; }
+.caption { font-size: .875rem; color: var(--text-hell); margin: .1rem 0 .6rem; }
+.caption b { color: var(--text); }
+
+/* Eingabefelder */
+.feld { margin: 0 0 1rem; }
+.feld > label, .feld > .label { display: flex; align-items: center; gap: .3rem; font-size: .875rem; margin-bottom: .25rem; }
+.hilfe {
+  display: inline-flex; align-items: center; justify-content: center; width: 1rem; height: 1rem; border-radius: 50%;
+  border: 1px solid var(--text-hell); color: var(--text-hell); font-size: .65rem; cursor: help; flex: 0 0 auto;
+}
+.zahl { display: flex; background: var(--feld); border-radius: .5rem; border: 1px solid transparent; overflow: hidden; }
+.zahl:focus-within, select:focus, .textfeld:focus { border-color: var(--rot); outline: none; }
+.zahl input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; padding: .45rem .75rem; font: inherit; color: inherit; }
+.zahl input:focus { outline: none; }
+.zahl button { border: 0; background: transparent; width: 2rem; font-size: 1.1rem; cursor: pointer; color: var(--text); }
+.zahl button:hover { background: var(--rot); color: #fff; }
+.zahl.fehler { border-color: var(--rot); }
+select {
+  width: 100%; background: var(--feld); border: 1px solid transparent; border-radius: .5rem; padding: .45rem .6rem;
+  font: inherit; color: inherit; appearance: auto;
+}
+select:disabled, .zahl.aus { opacity: .45; }
+.zahl.aus input, .zahl.aus button { cursor: not-allowed; }
+.haken { display: flex; gap: .5rem; align-items: flex-start; font-size: .95rem; margin: 0 0 .6rem; cursor: pointer; }
+.haken input { margin-top: .3rem; accent-color: var(--rot); width: 1rem; height: 1rem; }
+.radio { display: flex; flex-direction: column; gap: .3rem; margin-bottom: .6rem; }
+.radio.waagerecht { flex-direction: row; flex-wrap: wrap; gap: 1.2rem; }
+.radio label { display: flex; gap: .45rem; align-items: center; cursor: pointer; font-size: .95rem; }
+.radio input { accent-color: var(--rot); width: 1rem; height: 1rem; }
+.spalten { display: grid; gap: 1rem; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+.spalten.zwei { --n: 2; gap: 3rem; }
+.spalten.drei { --n: 3; }
+@media (max-width: 700px) { .spalten, .spalten.zwei, .spalten.drei { grid-template-columns: 1fr; gap: .2rem; } }
+.fest { font-size: .95rem; padding-top: 1.55rem; }
+
+/* Knöpfe */
+.knopf {
+  display: inline-flex; align-items: center; gap: .4rem; font: inherit; font-size: 1rem; padding: .4rem .85rem;
+  border-radius: .5rem; border: 1px solid var(--rand); background: #fff; color: var(--text); cursor: pointer; margin: .2rem .4rem .6rem 0;
+}
+.knopf:hover { border-color: var(--rot); color: var(--rot); }
+.knopf.haupt-knopf { background: var(--rot); border-color: var(--rot); color: #fff; }
+.knopf.haupt-knopf:hover { background: var(--rot-dunkel); border-color: var(--rot-dunkel); color: #fff; }
+.knopf.klein { font-size: .85rem; padding: .2rem .55rem; margin: 0; }
+
+/* Reiter */
+.reiter { display: flex; flex-wrap: wrap; gap: 0; border-bottom: 1px solid var(--rand); margin: 1rem 0 1rem; }
+.reiter button {
+  font: inherit; background: none; border: 0; padding: .35rem .7rem; cursor: pointer; color: var(--text);
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.reiter button[aria-selected="true"] { color: var(--rot); border-bottom-color: var(--rot); }
+.reiter.gross { border-bottom: 1px solid var(--rand); gap: .35rem; }
+.reiter.gross button {
+  padding: .55rem 1.1rem; border-radius: .5rem .5rem 0 0; background: rgba(128,128,128,.10);
+  border: 1px solid rgba(128,128,128,.25); border-bottom: none; font-size: 1.15rem; font-weight: 600; margin-bottom: 0;
+}
+.reiter.gross button[aria-selected="true"] { background: rgba(192,57,43,.12); color: var(--text); border-bottom: none; }
+.segment { display: inline-flex; border: 1px solid var(--rand); border-radius: .5rem; overflow: hidden; margin: .3rem 0 .8rem; }
+.segment button { font: inherit; border: 0; background: #fff; padding: .3rem .9rem; cursor: pointer; color: var(--text); }
+.segment button + button { border-left: 1px solid var(--rand); }
+.segment button[aria-pressed="true"] { background: rgba(255,75,75,.1); color: var(--rot); }
+
+/* Aufklappbare Kästen */
+details.kasten { border: 1px solid var(--rand); border-radius: .5rem; margin: .5rem 0 1rem; }
+details.kasten > summary { cursor: pointer; padding: .6rem 1rem; font-size: 1rem; list-style: none; display: flex; gap: .5rem; align-items: center; }
+details.kasten > summary::-webkit-details-marker { display: none; }
+details.kasten > summary::before { content: "›"; display: inline-block; transition: transform .15s; font-size: 1.3rem; line-height: 1; }
+details.kasten[open] > summary::before { transform: rotate(90deg); }
+details.kasten > .innen { padding: .2rem 1rem 1rem; }
+
+/* Meldungen */
+.meldung { padding: .9rem 1rem; border-radius: .5rem; margin: .5rem 0 1rem; font-size: .95rem; }
+.meldung.info { background: rgba(28,131,225,.1); color: #004280; }
+.meldung.warnung { background: rgba(255,227,18,.12); color: #926c05; }
+.meldung.fehler { background: rgba(255,43,43,.09); color: #7d353b; }
+
+/* Tabellen-Eingabe */
+.tab-ein { overflow-x: auto; border: 1px solid var(--rand); border-radius: .5rem; margin: .4rem 0 .6rem; }
+.tab-ein table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+.tab-ein th { text-align: left; font-weight: 600; background: #fafbfc; padding: .35rem .5rem; border-bottom: 1px solid var(--rand); white-space: nowrap; }
+.tab-ein td { border-bottom: 1px solid #eef0f3; padding: 0; }
+.tab-ein td input, .tab-ein td select { width: 100%; border: 0; background: transparent; padding: .4rem .5rem; font: inherit; text-align: right; color: inherit; min-width: 5.5rem; }
+.tab-ein td select { text-align: left; min-width: 9rem; }
+.tab-ein td input:focus, .tab-ein td select:focus { outline: 2px solid var(--rot); outline-offset: -2px; }
+.tab-ein td.loeschen { width: 2.2rem; text-align: center; }
+.tab-ein td.loeschen button { border: 0; background: none; cursor: pointer; font-size: 1rem; opacity: .6; }
+.tab-ein td.loeschen button:hover { opacity: 1; }
+
+/* Anzeigetabelle (Vergleich) */
+.tab-anz { overflow-x: auto; border: 1px solid var(--rand); border-radius: .5rem; margin: .4rem 0 .8rem; }
+.tab-anz table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.tab-anz th { text-align: left; font-weight: 600; background: #fafbfc; padding: .35rem .6rem; border-bottom: 1px solid var(--rand); white-space: nowrap; }
+.tab-anz td { padding: .3rem .6rem; border-bottom: 1px solid #eef0f3; white-space: nowrap; }
+.tab-anz td.z { text-align: right; font-variant-numeric: tabular-nums; }
+
+.bild { margin: .4rem 0; overflow-x: auto; }
+.bild svg { display: block; }
+.ergebnis { margin-top: .4rem; }
+.fuss { margin-top: 3rem; font-size: .8rem; color: var(--text-hell); }
+
+</style>
+</head>
+<body>
+  <button type="button" class="knopf-leiste" id="knopf-leiste" aria-label="Seitenleiste ein- oder ausblenden">☰</button>
+  <div class="app">
+    <aside class="seitenleiste" id="seitenleiste" aria-label="Gemeinsame Eingaben"></aside>
+    <main class="haupt" id="haupt"><div id="laden">Programm wird geladen …</div></main>
+  </div>
+  <noscript><p style="padding:2rem">Für dieses Programm muss JavaScript eingeschaltet sein.</p></noscript>
+  <script>
+/* Zahlenformat wie in Python (f"{x:.2f}", f"{x:g}", round()), damit die Ausgabe Ziffer für Ziffer
+   mit dem Python-Programm übereinstimmt. Python rundet bei exakt halben Werten zur geraden Ziffer,
+   JavaScript (toFixed) nach oben; deshalb wird hier über die exakte Dezimaldarstellung gerundet. */
+(function (G) {
+  "use strict";
+
+  function istNegativ(x) {
+    return x < 0 || Object.is(x, -0);
+  }
+
+  /* Exakte Dezimalziffern von |x| (für |x| < 1e21): [Ganzteil, Nachkommastellen]. */
+  function exakt(ax) {
+    const s = ax.toFixed(100);
+    const p = s.indexOf(".");
+    return [s.slice(0, p), s.slice(p + 1)];
+  }
+
+  /* Rundet die Ziffernfolge ziffern (BigInt-String) an Stelle len; rest = abgeschnittene Ziffern. */
+  function rundeZiffern(kopf, rest) {
+    let v = BigInt(kopf === "" ? "0" : kopf);
+    if (rest.length && rest[0] >= "5") {
+      const genauHalb = rest[0] === "5" && /^0*$/.test(rest.slice(1));
+      if (!genauHalb || v % 2n === 1n) v += 1n;
+    }
+    return v;
+  }
+
+  /* f"{x:.{nd}f}" */
+  function fixed(x, nd) {
+    if (Number.isNaN(x)) return "nan";
+    if (!Number.isFinite(x)) return x > 0 ? "inf" : "-inf";
+    const neg = istNegativ(x);
+    const ax = Math.abs(x);
+    let ganz, frac;
+    if (ax >= 1e21) {                     // kommt hier nicht vor; grobe Rückfalllösung
+      return (neg ? "-" : "") + ax.toFixed(nd);
+    }
+    [ganz, frac] = exakt(ax);
+    const v = rundeZiffern(ganz + frac.slice(0, nd), frac.slice(nd));
+    let s = v.toString();
+    if (nd > 0) {
+      s = s.padStart(nd + 1, "0");
+      s = s.slice(0, s.length - nd) + "." + s.slice(s.length - nd);
+    }
+    return (neg ? "-" : "") + s;
+  }
+
+  /* f"{x:+.{nd}f}" */
+  function fixedPlus(x, nd) {
+    const s = fixed(x, nd);
+    return s[0] === "-" ? s : "+" + s;
+  }
+
+  /* f"{x:,.{nd}f}" (Tausender mit Komma) */
+  function fixedTausend(x, nd) {
+    const s = fixed(x, nd);
+    const neg = s[0] === "-";
+    const t = neg ? s.slice(1) : s;
+    const p = t.indexOf(".");
+    let ganz = p < 0 ? t : t.slice(0, p);
+    const rest = p < 0 ? "" : t.slice(p);
+    ganz = ganz.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (neg ? "-" : "") + ganz + rest;
+  }
+
+  /* Wissenschaftliche Ziffern: n signifikante Stellen von |x| > 0 -> [ziffern (String, Länge n), exponent] */
+  function signifikant(ax, n) {
+    const [ganz, frac] = exakt(ax);
+    let alle = (ganz + frac).replace(/^0+/, "");
+    let exp;
+    if (ganz !== "0") {
+      exp = ganz.length - 1;
+    } else {
+      const m = frac.match(/^0*/)[0].length;
+      exp = -(m + 1);
+    }
+    const kopf = alle.slice(0, n);
+    const rest = alle.slice(n);
+    let v = rundeZiffern(kopf.padEnd(n, "0"), rest);
+    let z = v.toString();
+    if (z.length > n) {                  // 9,99… -> 10,0…
+      exp += 1;
+      z = z.slice(0, n);
+    }
+    return [z, exp];
+  }
+
+  /* f"{x:g}" (6 signifikante Stellen, Nullen am Ende weg) */
+  function g(x) {
+    if (Number.isNaN(x)) return "nan";
+    if (!Number.isFinite(x)) return x > 0 ? "inf" : "-inf";
+    const neg = istNegativ(x);
+    const ax = Math.abs(x);
+    if (ax === 0) return neg ? "-0" : "0";
+    const P = 6;
+    const [z, exp] = signifikant(ax, P);
+    let s;
+    if (exp >= -4 && exp < P) {
+      if (exp >= 0) {
+        s = z.slice(0, exp + 1) + "." + z.slice(exp + 1);
+      } else {
+        s = "0." + "0".repeat(-exp - 1) + z;
+      }
+      if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+    } else {
+      let m = z[0] + "." + z.slice(1);
+      m = m.replace(/0+$/, "").replace(/\.$/, "");
+      const e = Math.abs(exp);
+      s = m + "e" + (exp < 0 ? "-" : "+") + (e < 10 ? "0" + e : String(e));
+    }
+    return (neg ? "-" : "") + s;
+  }
+
+  /* round(x, nd) wie in Python (Ergebnis als Zahl) */
+  function round(x, nd) {
+    return parseFloat(fixed(x, nd));
+  }
+
+  /* str(x) für eine Python-Gleitkommazahl mit Nachkommastelle (2.0 -> "2.0") */
+  function strFloat(x) {
+    if (Number.isInteger(x)) return x.toFixed(1);
+    return String(x);
+  }
+
+  G.PyFmt = { fixed, fixedPlus, fixedTausend, g, round, strFloat };
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+  <script>
+/* Bewehrte Stütze – Nennkrümmungsverfahren (DIN EN 1992-1-1:2025-09, Anhang O.7; Modus 2011 für den mb-Vergleich).
+   Übertragung von nennkruemmung_stuetze.py (Rechenteil). Einheiten im Code: N, mm. */
+(function (G) {
+  "use strict";
+  const PF = G.PyFmt;
+
+  class ValueError extends Error {
+    constructor(msg) { super(msg); this.name = "ValueError"; }
+  }
+
+  // 1) Konstanten
+  const ES = 200000.0;
+  const FYK = 500.0;
+  const GAMMA_C = 1.5;
+  const GAMMA_S = 1.15;
+  const ALPHA_CC = 0.85;
+  const EPS_C2 = 0.002;
+  const EPS_CU = 0.0035;
+  const N_STREIFEN = 200;
+  const K_ASMIN = 0.15;
+  const AUSN_MAX = 100.01;
+  const EULER = {
+    1: { beta: 2.0, name: "Kragstütze", lager: "unten eingespannt, oben frei", psi: 1.0, ausgesteift: false },
+    2: { beta: 1.0, name: "Pendelstütze", lager: "beidseitig gelenkig gelagert", psi: 0.0, ausgesteift: true },
+    3: { beta: 0.7, name: "einseitig eingespannte Stütze", lager: "unten eingespannt, oben gelenkig", psi: -0.5, ausgesteift: true },
+    4: { beta: 0.5, name: "beidseitig eingespannte Stütze", lager: "beidseitig eingespannt", psi: -0.5, ausgesteift: true },
+  };
+
+  function m2_form(system, xi) {
+    if (system === 1) return Math.cos(Math.PI * xi / 2.0);
+    if (system === 2) return Math.sin(Math.PI * xi);
+    if (system === 3) {
+      if (xi >= 0.3) return Math.sin(Math.PI * (xi - 0.3) / 0.7);
+      return -0.5 * Math.sin(0.5 * Math.PI * (0.3 - xi) / 0.3);
+    }
+    return 0.25 - 0.75 * Math.cos(2.0 * Math.PI * xi);
+  }
+
+  const STAB_D = [12, 14, 16, 20, 25, 28];
+  const STAB_N = [4, 6, 8, 10, 12];
+  const N_MIN_KREIS = 6;
+  const FCK_OPTIONEN = [12, 16, 20, 25, 30, 35, 40, 45, 50];
+
+  function fmt(x, nd) {
+    if (nd === undefined) nd = 2;
+    if (x === null || x === undefined || (typeof x === "number" && !Number.isFinite(x))) return "–";
+    return PF.fixed(x, nd).replace(".", ",");
+  }
+
+  // 1b) Betondeckung (6.5)
+  const VERFAHREN_ERC = "ERC (Tabelle 6.3 / 6.4)";
+  const VERFAHREN_P = "Anhang P (Anforderungsklasse S1–S6)";
+  const VERFAHREN = [VERFAHREN_ERC, VERFAHREN_P];
+  const EXPO_KLASSEN = ["X0", "XC1", "XC2", "XC3", "XC4", "XD1", "XD2", "XD3", "XS1", "XS2", "XS3"];
+  const ERC_KLASSEN = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 7, 8, 10];
+  const S_KLASSEN = ["S1", "S2", "S3", "S4", "S5", "S6"];
+  const NUTZUNGSDAUER = [50, 100];
+  const MANUELL = "manuell";
+
+  const _T63 = new Map([[0.5, [10, 10, 10, 10, 10, 10, 10, 10]], [1, [10, 10, 10, 10, 10, 15, 10, 15]],
+    [2, [10, 15, 10, 15, 15, 25, 15, 25]], [3, [10, 15, 15, 20, 20, 30, 20, 30]],
+    [4, [10, 20, 15, 25, 25, 35, 25, 40]], [5, [15, 25, 20, 30, 25, 45, 30, 45]],
+    [6, [15, 25, 25, 35, 35, 55, 40, 55]], [7, [15, 30, 25, 40, 40, 60, 45, 60]]]);
+  const _C63 = ["XC1", "XC2", "XC3", "XC4"];
+  const _T64 = new Map([[0.5, [20, 20, 20, 30, 30, 40, 20, 20, 20, 30, 30, 40]],
+    [1, [20, 25, 25, 35, 35, 45, 20, 25, 25, 35, 35, 45]],
+    [1.5, [25, 30, 30, 40, 40, 50, 25, 30, 30, 40, 40, 50]],
+    [2, [25, 30, 35, 45, 45, 55, 25, 30, 35, 45, 45, 55]],
+    [3, [30, 35, 40, 50, 55, 65, 30, 35, 40, 50, 55, 65]],
+    [4, [30, 40, 50, 60, 60, 80, 30, 40, 50, 60, 60, 80]],
+    [5, [35, 45, 60, 70, 70, null, 35, 45, 60, 70, 70, null]],
+    [6, [40, 50, 65, 80, null, null, 40, 50, 65, 80, null, null]],
+    [8, [45, 55, 75, null, null, null, 45, 55, 75, null, null, null]],
+    [10, [50, 65, 80, null, null, null, 50, 65, 80, null, null, null]]]);
+  const _C64 = ["XS1", "XS2", "XS3", "XD1", "XD2", "XD3"];
+  const _TP2 = {
+    S1: [10, 10, 10, 15, 20, 25, 30], S2: [10, 10, 15, 20, 25, 30, 35],
+    S3: [10, 10, 20, 25, 30, 35, 40], S4: [10, 15, 25, 30, 35, 40, 45],
+    S5: [15, 20, 30, 35, 40, 45, 50], S6: [20, 25, 35, 40, 45, 50, 55],
+  };
+  const _P_SPALTE = { X0: 0, XC1: 1, XC2: 2, XC3: 2, XC4: 3, XD1: 4, XS1: 4, XD2: 5, XS2: 5, XD3: 6, XS3: 6 };
+  const DC_DEV_FAELLE = new Map([
+    ["Fall 1: Toleranzklasse 1 (allgemein)", 10],
+    ["Fall 2: Toleranzklasse 2", 5],
+    ["Fall 3: Qualitätssicherung mit Messung der Betondeckung", 5],
+    ["Fall 4: genaues Messgerät, nichtkonforme Bauteile ausgesondert", 0],
+    ["Fall 5: XC1, Korrosionsrisiko unerheblich", 5]]);
+  const DC_DEV_STANDARD = "Fall 1: Toleranzklasse 1 (allgemein)";
+
+  function betondeckung(o) {
+    const expo = o.expo, d_bue = o.d_bue;
+    const verfahren = o.verfahren === undefined ? VERFAHREN_ERC : o.verfahren;
+    const erc = o.erc === undefined ? 3 : o.erc;
+    const sklasse = o.sklasse === undefined ? "S4" : o.sklasse;
+    const nd = o.nd === undefined ? 50 : o.nd;
+    const dc_dev_fall = o.dc_dev_fall === undefined ? DC_DEV_STANDARD : o.dc_dev_fall;
+    if (EXPO_KLASSEN.indexOf(expo) < 0) throw new ValueError(`Unbekannte Expositionsklasse: ${expo}`);
+    if (NUTZUNGSDAUER.indexOf(nd) < 0) throw new ValueError("Nutzungsdauer: 50 oder 100 Jahre.");
+    if (!DC_DEV_FAELLE.has(dc_dev_fall)) throw new ValueError("Unbekannter Fall für Δc_dev.");
+    if (dc_dev_fall.startsWith("Fall 5") && expo !== "XC1") throw new ValueError("Fall 5 (Δc_dev = 5 mm) gilt nur für XC1.");
+    const spalte = nd === 50 ? 0 : 1;
+    let c_dur, klasse_txt;
+    if (verfahren === VERFAHREN_ERC) {
+      if (expo === "X0") throw new ValueError("Für X0 enthalten Tabelle 6.3 und 6.4 keine Werte. Anhang P verwenden.");
+      let tab, namen, kurz;
+      if (_C63.indexOf(expo) >= 0) { tab = _T63; namen = _C63; kurz = "XRC"; } else { tab = _T64; namen = _C64; kurz = "XRDS"; }
+      if (!tab.has(erc)) {
+        const liste = Array.from(tab.keys()).map((k) => PF.g(k)).join(", ");
+        throw new ValueError(`${kurz} ${PF.g(erc)} gibt es für ${expo} nicht (Tabelle ${tab === _T63 ? "6.3" : "6.4"}: ${liste}).`);
+      }
+      c_dur = tab.get(erc)[2 * namen.indexOf(expo) + spalte];
+      if (c_dur === null) throw new ValueError(`${expo} / ${kurz} ${PF.g(erc)} / ${nd} Jahre: in Tabelle 6.4 nicht zulässig (—).`);
+      klasse_txt = `${kurz} ${PF.g(erc)}`.replace(".", ",");
+    } else {
+      if (!(sklasse in _TP2)) throw new ValueError("Anforderungsklasse S1 bis S6.");
+      const idx = Math.min(parseInt(sklasse[1], 10) - 1 + (nd === 100 ? 2 : 0), 5);
+      const eff = `S${idx + 1}`;
+      c_dur = _TP2[eff][_P_SPALTE[expo]];
+      klasse_txt = eff === sklasse ? sklasse : `${sklasse} → ${eff} (100 Jahre)`;
+    }
+    const c_min_b = d_bue;
+    const c_min = Math.max(c_dur, c_min_b, 10.0);
+    const dc_dev = DC_DEV_FAELLE.get(dc_dev_fall);
+    return { expo, verfahren, klasse: klasse_txt, nd, c_min_b, c_min_dur: c_dur, c_min, dc_dev, dc_dev_fall,
+      c_nom: c_min + dc_dev };
+  }
+
+  // 2) Modell der Stütze
+  function Stuetze(o) {
+    const S = {
+      b: o.b, h: o.h, l0: o.l0, fck: o.fck, d1: o.d1,
+      e0: o.e0 === undefined ? 0.0 : o.e0,
+      phi_ef: o.phi_ef === undefined ? 0.0 : o.phi_ef,
+      mit_emin: o.mit_emin === undefined ? false : o.mit_emin,
+      ausgabe: o.ausgabe === undefined ? "2025" : o.ausgabe,
+      c_r: o.c_r === undefined ? 0.0 : o.c_r,
+      form: o.form === undefined ? "rechteck" : o.form,
+      n_kreis: o.n_kreis === undefined ? 6 : o.n_kreis,
+      system: o.system === undefined ? 2 : o.system,
+    };
+    if (Math.min(S.b, S.h, S.l0) <= 0) throw new ValueError("b, h und l0 müssen größer als 0 sein.");
+    if (!(12 <= S.fck && S.fck <= 50)) {
+      throw new ValueError("f_ck muss zwischen 12 und 50 N/mm² liegen (Parabel-Rechteck-Diagramm gilt bis C50/60).");
+    }
+    if (S.e0 < 0 || S.phi_ef < 0) throw new ValueError("e0 und φ_eff,b dürfen nicht negativ sein.");
+    if (!(S.system in EULER)) throw new ValueError("System: Eulerfall 1 bis 4.");
+    if (S.form === "kreis" && Math.abs(S.b - S.h) > 1e-9) throw new ValueError("Kreisquerschnitt: b = h = D.");
+    if (!(0 < S.d1 && S.d1 < S.h / 2)) {
+      throw new ValueError(`Achsabstand d1 = ${PF.fixed(S.d1, 1)} mm passt nicht zur Höhe h = ${PF.fixed(S.h, 0)} mm (0 < d1 < h/2).`);
+    }
+    S.fcd = ALPHA_CC * S.fck / GAMMA_C;
+    S.fyd = FYK / GAMMA_S;
+    S.kreis = S.form === "kreis";
+    S.l = S.l0 / EULER[S.system].beta;
+    S.Ac = S.kreis ? Math.PI * Math.pow(S.h, 2) / 4.0 : S.b * S.h;
+    S.i = S.kreis ? S.h / 4.0 : S.h / Math.sqrt(12.0);
+    const r_s = S.h / 2.0 - S.d1;
+    S.i_s = S.kreis ? r_s / Math.sqrt(2.0) : r_s;
+    S.lam = S.l0 / S.i;
+    return Object.freeze(S);
+  }
+
+  // 3) Querschnittswiderstand
+  function beton_spannung(eps, fcd) {
+    if (eps <= 0.0) return 0.0;
+    if (eps < EPS_C2) return fcd * (1.0 - Math.pow(1.0 - eps / EPS_C2, 2));
+    return fcd;
+  }
+
+  function _kreis_flaeche_bis(r, y) {
+    y = Math.min(Math.max(y, 0.0), 2.0 * r);
+    return r * r * Math.acos((r - y) / r) - (r - y) * Math.sqrt(Math.max(2.0 * r * y - y * y, 0.0));
+  }
+
+  function querschnitt(S, As, x) {
+    if (S.kreis) return _querschnitt_kreis(S, As, x);
+    const h = S.h, b = S.b, d1 = S.d1, fcd = S.fcd, fyd = S.fyd;
+    let kappa;
+    if (x <= h) kappa = EPS_CU / x;
+    else kappa = EPS_C2 / (x - 3.0 * h / 7.0);
+    const dy = h / N_STREIFEN;
+    let N = 0.0, M = 0.0;
+    for (let k = 0; k < N_STREIFEN; k++) {
+      const y = (k + 0.5) * dy;
+      const F = beton_spannung(kappa * (x - y), fcd) * b * dy;
+      N += F;
+      M += F * (h / 2.0 - y);
+    }
+    for (const y of [d1, h - d1]) {
+      const sig = Math.max(-fyd, Math.min(fyd, ES * kappa * (x - y)));
+      const F = sig * As / 2.0;
+      N += F;
+      M += F * (h / 2.0 - y);
+    }
+    return [N, M];
+  }
+
+  function _querschnitt_kreis(S, As, x) {
+    const h = S.h, d1 = S.d1, fcd = S.fcd, fyd = S.fyd;
+    const r = h / 2.0;
+    const kappa = x <= h ? EPS_CU / x : EPS_C2 / (x - 3.0 * h / 7.0);
+    const dy = h / N_STREIFEN;
+    let N = 0.0, M = 0.0;
+    for (let k = 0; k < N_STREIFEN; k++) {
+      const y0 = k * dy, y1 = (k + 1) * dy;
+      const y = 0.5 * (y0 + y1);
+      const F = beton_spannung(kappa * (x - y), fcd) * (_kreis_flaeche_bis(r, y1) - _kreis_flaeche_bis(r, y0));
+      N += F;
+      M += F * (r - y);
+    }
+    const n_st = Math.max(Math.trunc(S.n_kreis), 1);
+    const r_s = r - d1;
+    for (let j = 0; j < n_st; j++) {
+      const y = r - r_s * Math.cos(Math.PI / n_st + 2.0 * Math.PI * j / n_st);
+      const sig = Math.max(-fyd, Math.min(fyd, ES * kappa * (x - y)));
+      const F = sig * As / n_st;
+      N += F;
+      M += F * (r - y);
+    }
+    return [N, M];
+  }
+
+  function m_rd(S, As, N) {
+    let lo = 1.0, hi = 1.0e5;
+    if (N < querschnitt(S, As, lo)[0] || N > querschnitt(S, As, hi)[0]) return null;
+    for (let it = 0; it < 60; it++) {
+      const mid = 0.5 * (lo + hi);
+      if (querschnitt(S, As, mid)[0] < N) lo = mid;
+      else hi = mid;
+    }
+    return querschnitt(S, As, 0.5 * (lo + hi))[1];
+  }
+
+  function n_zentrisch(S, As) {
+    return S.Ac * S.fcd + As * Math.min(S.fyd, ES * EPS_C2);
+  }
+
+  // 4) Nennkrümmungsverfahren
+  function _tupelGroesser(a, b) {            // Python-Tupelvergleich a > b
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      if (a[i] > b[i]) return true;
+      if (a[i] < b[i]) return false;
+    }
+    return a.length > b.length;
+  }
+
+  function _tupelMax(liste) {                // Python max() über Tupel: erstes größtes Element
+    let best = liste[0];
+    for (let i = 1; i < liste.length; i++) if (_tupelGroesser(liste[i], best)) best = liste[i];
+    return best;
+  }
+
+  function _kritischer_schnitt(e_fuss, e_kopf, e2) {
+    const kand = [[e_fuss, 0.0], [e_kopf, 1.0]];
+    const d = e_kopf - e_fuss;
+    if (e2 > 0.0 && Math.abs(d) < Math.PI * e2) {
+      const xi = Math.acos(-d / (Math.PI * e2)) / Math.PI;
+      kand.push([e_fuss + d * xi + e2 * Math.sin(Math.PI * xi), xi]);
+    }
+    return _tupelMax(kand);
+  }
+
+  function c_wert(S) {
+    if (S.c_r) return S.c_r;
+    if (S.ausgabe === "2011" || !EULER[S.system].ausgesteift) return 10.0;
+    return 8.0;
+  }
+
+  function _max_verlauf(e_fuss, e_kopf, e2, system, n) {
+    if (n === undefined) n = 400;
+    const g = (x) => e_fuss + (e_kopf - e_fuss) * x + e2 * m2_form(system, x);
+    const kand = [];
+    for (let j = 0; j <= n; j++) kand.push([g(j / n), j / n]);
+    const best = _tupelMax(kand);
+    let a = Math.max(0.0, best[1] - 1.0 / n), b = Math.min(1.0, best[1] + 1.0 / n);
+    for (let it = 0; it < 60; it++) {
+      const m1 = a + 0.382 * (b - a), m2 = a + 0.618 * (b - a);
+      if (g(m1) < g(m2)) a = m1;
+      else b = m2;
+    }
+    const xm = 0.5 * (a + b);
+    return _tupelMax([best, [g(xm), xm]]);
+  }
+
+  function nennkruemmung(S, As, N) {
+    const omega = As * S.fyd / (S.Ac * S.fcd);
+    const n = Math.max(N / (S.Ac * S.fcd), 1e-6);
+    const lam = S.lam;
+    let abc = [];
+    let lam_lim;
+    if (S.ausgabe === "2011") {
+      lam_lim = n >= 0.41 ? 25.0 : 16.0 / Math.sqrt(n);
+    } else {
+      const A = 1.0 / (1.0 + 0.2 * S.phi_ef);
+      const B = Math.sqrt(1.0 + 2.0 * omega);
+      const C = 0.7;
+      lam_lim = 20.0 * A * B * C / Math.sqrt(n);
+      abc = [A, B, C];
+    }
+    const e_i = S.l0 / 400.0;
+    const e_min = Math.max(S.h / 30.0, 20.0);
+    let e_kopf = S.e0 + e_i;
+    let e_fuss;
+    if (S.system === 1) e_fuss = S.e0 + e_i;
+    else e_fuss = EULER[S.system].psi * S.e0 + e_i;
+    if (S.mit_emin) {
+      e_kopf = Math.max(e_kopf, e_min);
+      if (S.system === 1 || S.system === 2) e_fuss = Math.max(e_fuss, e_min);
+    }
+    const k = {
+      n, omega, lam, lam_lim, theorie2: lam > lam_lim, e_i, e_min, e_kopf, e_fuss,
+      k1: 0.0, Kr: 0.0, Kphi: 1.0, inv_r0: 0.0, inv_r: 0.0, c_r: 10.0, e2: 0.0, xi_krit: 1.0, abc,
+      e0_krit: 0.0, e2_krit: 0.0, e_tot: 0.0, terme: [],
+    };
+    if (k.theorie2) {
+      if (S.ausgabe === "2011") {
+        const d = S.h / 2.0 + S.i_s;
+        k.inv_r0 = (S.fyd / ES) / (0.45 * d);
+      } else {
+        k.inv_r0 = 2.0 * (S.fyd / ES) / (2.0 * S.i_s);
+      }
+      const n_u = 1.0 + omega, n_bal = 0.4;
+      k.Kr = Math.min(1.0, Math.max(0.0, (n_u - n) / (n_u - n_bal)));
+      const beta = Math.max(0.0, 0.35 + S.fck / 200.0 - lam / 150.0);
+      k.Kphi = Math.max(1.0, 1.0 + beta * S.phi_ef);
+      if (S.ausgabe === "2011") k.k1 = lam >= 35.0 ? 1.0 : Math.min(1.0, Math.max(0.0, lam / 10.0 - 2.5));
+      else k.k1 = 1.0;
+      k.inv_r = k.k1 * k.Kr * k.Kphi * k.inv_r0;
+      k.c_r = c_wert(S);
+      k.e2 = k.inv_r * Math.pow(S.l0, 2) / k.c_r;
+    }
+    if (S.system === 2) {
+      const [g, xi] = _kritischer_schnitt(e_fuss, e_kopf, k.e2);
+      k.xi_krit = xi;
+      k.e0_krit = e_fuss + (e_kopf - e_fuss) * xi;
+      k.e2_krit = k.e2 * Math.sin(Math.PI * xi);
+      k.e_tot = g;
+    } else if (S.system === 1) {
+      k.xi_krit = 0.0;
+      k.e0_krit = e_fuss;
+      k.e2_krit = k.e2;
+      k.e_tot = e_fuss + k.e2;
+    } else {
+      const [t1, xi1] = _max_verlauf(e_fuss, e_kopf, k.e2, S.system);
+      const t2 = Math.abs(e_kopf);
+      const t3 = Math.abs(e_fuss - 0.5 * k.e2 - 2.0 * e_i);
+      k.terme = [t1, t2, t3];
+      if (t1 >= t2 && t1 >= t3) {
+        k.xi_krit = xi1; k.e_tot = t1;
+        k.e0_krit = e_fuss + (e_kopf - e_fuss) * xi1;
+        k.e2_krit = k.e2 * m2_form(S.system, xi1) + 0.0;
+      } else if (t3 >= t2) {
+        k.xi_krit = 0.0; k.e_tot = t3;
+        k.e0_krit = Math.abs(e_fuss - 2.0 * e_i);
+        k.e2_krit = 0.5 * k.e2;
+      } else {
+        k.xi_krit = 1.0; k.e_tot = t2;
+        k.e0_krit = e_kopf; k.e2_krit = 0.0;
+      }
+    }
+    return k;
+  }
+
+  function nachweis(S, As, N) {
+    const k = nennkruemmung(S, As, N);
+    const Mrd = m_rd(S, As, N);
+    const Med = N * k.e_tot;
+    return [Mrd !== null && Mrd >= Med, Mrd, Med, k];
+  }
+
+  function n_rd_biegung(S, As) {
+    let lo = 0.0, hi = querschnitt(S, As, 1.0e5)[0];
+    for (let it = 0; it < 50; it++) {
+      const mid = 0.5 * (lo + hi);
+      if (nachweis(S, As, mid)[0]) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  function as_min(ausgabe, N, Ac, fyd) {
+    if (ausgabe === "2011") return K_ASMIN * N / fyd;
+    return Math.max(0.1 * N / fyd, 0.002 * Ac);
+  }
+
+  function n_rd_asmin(S, As) {
+    if (S.ausgabe === "2011") return As * S.fyd / K_ASMIN;
+    return As >= 0.002 * S.Ac ? As * S.fyd / 0.1 : 0.0;
+  }
+
+  function n_rd_max(S, As) {
+    return Math.min(n_rd_biegung(S, As), n_rd_asmin(S, As));
+  }
+
+  function as_erforderlich(S, N_Ed) {
+    const As_max = 0.04 * S.Ac;
+    if (nachweis(S, 0.0, N_Ed)[0]) return 0.0;
+    if (!nachweis(S, As_max, N_Ed)[0]) return null;
+    let lo = 0.0, hi = As_max;
+    for (let it = 0; it < 40; it++) {
+      const mid = 0.5 * (lo + hi);
+      if (nachweis(S, mid, N_Ed)[0]) hi = mid;
+      else lo = mid;
+    }
+    return hi;
+  }
+
+  // 5) Gesamtberechnung
+  function _lichter_abstand(b, c_nom, d_bue, n, d, kreis) {
+    if (kreis) {
+      const r_s = b / 2.0 - c_nom - d_bue - d / 2.0;
+      return 2.0 * Math.PI * r_s / n - d;
+    }
+    const n_seite = Math.floor(n / 2);
+    return (b - 2.0 * (c_nom + d_bue) - n_seite * d) / (n_seite - 1);
+  }
+
+  function _stab_kandidaten(b, c_nom, d_bue, As_min, As_max, kreis) {
+    const out = [];
+    for (const n of STAB_N) {
+      if (kreis && n < N_MIN_KREIS) continue;
+      for (const d of STAB_D) {
+        const As = n * Math.PI * Math.pow(d, 2) / 4.0;
+        if (As < As_min || As > As_max) continue;
+        const a = _lichter_abstand(b, c_nom, d_bue, n, d, kreis);
+        if (a < Math.max(d, 20.0)) continue;
+        out.push([As, n, d]);
+      }
+    }
+    // stabil sortiert nach (n, d)
+    return out.map((t, i) => [t, i]).sort((p, q) => (p[0][1] - q[0][1]) || (p[0][2] - q[0][2]) || (p[1] - q[1]))
+      .map((p) => p[0]);
+  }
+
+  /* o: b_cm, h_cm, l0_m, fck, e0_cm, N_Ed_kN, phi_ef, c_nom_mm, d_bue_mm,
+        mit_emin=false, modus="fix", d_l=12, n_st=4, d1_mm=null, deck=null, ausgabe="2025", c_r=0, form="rechteck", system=2 */
+  function berechne(o) {
+    let b_cm = o.b_cm, h_cm = o.h_cm;
+    const l0_m = o.l0_m, fck = o.fck, e0_cm = o.e0_cm, N_Ed_kN = o.N_Ed_kN, phi_ef = o.phi_ef;
+    let c_nom_mm = o.c_nom_mm;
+    const d_bue_mm = o.d_bue_mm;
+    const mit_emin = o.mit_emin === undefined ? false : o.mit_emin;
+    const modus = o.modus === undefined ? "fix" : o.modus;
+    let d_l = o.d_l === undefined ? 12 : o.d_l;
+    let n_st = o.n_st === undefined ? 4 : o.n_st;
+    const d1_mm = o.d1_mm === undefined ? null : o.d1_mm;
+    const deck = o.deck === undefined ? null : o.deck;
+    const ausgabe = o.ausgabe === undefined ? "2025" : o.ausgabe;
+    const c_r = o.c_r === undefined ? 0.0 : o.c_r;
+    const form = o.form === undefined ? "rechteck" : o.form;
+    const system = o.system === undefined ? 2 : o.system;
+
+    const kreis = form === "kreis";
+    if (kreis) b_cm = h_cm;
+    if (N_Ed_kN <= 0) throw new ValueError("N_Ed muss größer als 0 sein.");
+    const b = b_cm * 10.0, h = h_cm * 10.0, l0 = l0_m * 1000.0;
+    const N_Ed = N_Ed_kN * 1000.0;
+    const base = { b, h, l0, fck, e0: e0_cm * 10.0, phi_ef, mit_emin, ausgabe, c_r, form, system: Math.trunc(system) };
+    const Ac_q = kreis ? Math.PI * Math.pow(h, 2) / 4.0 : b * h;
+
+    const fyd = FYK / GAMMA_S;
+    const As_min = as_min(ausgabe, N_Ed, Ac_q, fyd);
+    const As_max = 0.04 * Ac_q;
+    const hinweise = [];
+    let gefunden = true;
+    let deckung = null;
+    if (deck) {
+      deckung = betondeckung(Object.assign({ d_bue: d_bue_mm }, deck));
+      c_nom_mm = deckung.c_nom;
+    }
+    const d1_fest = (d1_mm && modus === "fix") ? d1_mm : 0.0;
+    const d1_von = (d_stab) => (d1_fest ? d1_fest : c_nom_mm + d_bue_mm + d_stab / 2.0);
+
+    function kleinste_bewehrung() {
+      for (const [As_k, n_k, d_k] of _stab_kandidaten(b, c_nom_mm, d_bue_mm, As_min, As_max, kreis)) {
+        const d1_k = d1_von(d_k);
+        if (d1_k >= h / 2.0) continue;
+        const S_k = Stuetze(Object.assign({ d1: d1_k, n_kreis: n_k }, base));
+        if (nachweis(S_k, As_k, N_Ed)[0]) return [S_k, As_k, n_k, d_k];
+      }
+      return null;
+    }
+
+    let S, As_gew, a_clear;
+    if (modus === "fix") {
+      if (d_l < 12) throw new ValueError("Längsstab-Ø muss mindestens 12 mm betragen (NA).");
+      if (kreis && n_st < N_MIN_KREIS) throw new ValueError(`Kreisquerschnitt: mindestens ${N_MIN_KREIS} Längsstäbe (NA).`);
+      if (!kreis && (n_st < 4 || n_st % 2)) throw new ValueError("Stabanzahl: gerade und mindestens 4 (je Ecke 1 Stab).");
+      S = Stuetze(Object.assign({ d1: d1_von(d_l), n_kreis: n_st }, base));
+      As_gew = n_st * Math.PI * Math.pow(d_l, 2) / 4.0;
+      a_clear = _lichter_abstand(b, c_nom_mm, d_bue_mm, n_st, d_l, kreis);
+    } else if (modus === "auto") {
+      let wahl = kleinste_bewehrung();
+      if (wahl === null) {
+        gefunden = false;
+        const kand = _stab_kandidaten(b, c_nom_mm, d_bue_mm, 0.0, As_max, kreis);
+        if (!kand.length) throw new ValueError("Mit diesen Maßen passt keine Stabwahl in den Querschnitt.");
+        const [As_k, n_k, d_k] = _tupelMax(kand);
+        wahl = [Stuetze(Object.assign({ d1: d1_von(d_k), n_kreis: n_k }, base)), As_k, n_k, d_k];
+        hinweise.push("Auch die größte zulässige Bewehrung reicht nicht aus: Querschnitt vergrößern oder Betongüte erhöhen.");
+      }
+      [S, As_gew, n_st, d_l] = wahl;
+      a_clear = _lichter_abstand(b, c_nom_mm, d_bue_mm, n_st, d_l, kreis);
+    } else {
+      throw new ValueError("Unbekannter Modus.");
+    }
+
+    if (As_gew < As_min) {
+      hinweise.push(`A_s,vorh ${fmt(As_gew / 100)} cm² < A_s,min ${fmt(As_min / 100)} cm² (0,15·N_Ed/f_yd).`);
+    }
+    if (As_gew > As_max) hinweise.push(`A_s,vorh ${fmt(As_gew / 100)} cm² > A_s,max ${fmt(As_max / 100)} cm².`);
+    if (a_clear < Math.max(d_l, 20.0)) hinweise.push(`Lichter Stababstand ${fmt(a_clear, 0)} mm < ${Math.max(d_l, 20)} mm.`);
+    if (deckung && deckung.c_nom + d_bue_mm < d_l) {
+      hinweise.push(`Betondeckung der Längsstäbe c_nom + Ø_Bügel = ${fmt(deckung.c_nom + d_bue_mm, 0)} mm < Stab-Ø ${d_l} mm (c_min,b, Tabelle 6.5).`);
+    }
+    if (d_bue_mm < Math.max(6.0, d_l / 4.0)) {
+      hinweise.push(`Bügel-Ø ${fmt(d_bue_mm, 0)} mm < Mindestwert ${fmt(Math.max(6.0, d_l / 4.0), 1)} mm.`);
+    }
+
+    const [ok_Ned, Mrd, Med, kru] = nachweis(S, As_gew, N_Ed);
+    const N_bieg = n_rd_biegung(S, As_gew);
+    const N_asmin = n_rd_asmin(S, As_gew);
+    const N_Rd = Math.min(N_bieg, N_asmin);
+    const massg = N_bieg <= N_asmin ? "Biegung (Nennkrümmung)" : "Mindestbewehrung A_s,min";
+    const N0 = n_zentrisch(S, As_gew);
+    if (N_Ed > N0) hinweise.push("N_Ed ist größer als die zentrische Querschnittstragfähigkeit.");
+
+    const ok_N = N_Rd > 0 && PF.round(N_Ed / N_Rd * 100.0, 2) <= AUSN_MAX;
+    let vorschlag = null;
+    if (modus === "fix" && !ok_N) {
+      const w = kleinste_bewehrung();
+      if (w === null) vorschlag = false;
+      else {
+        const [S_w, As_w, n_w, d_w] = w;
+        vorschlag = [n_w, d_w, As_w, Math.min(n_rd_biegung(S_w, As_w), n_rd_asmin(S_w, As_w))];
+      }
+    }
+    void ok_Ned;
+    return {
+      S, N_Ed, n_st, d_l, d_bue: d_bue_mm, As_gew, As_min, As_max, As_erf: as_erforderlich(S, N_Ed),
+      N_Rd, N_Rd_biegung: N_bieg, N_Rd_asmin: N_asmin, massgebend: massg, ok_N, Mrd_Ned: Mrd, Med_Ned: Med, kru,
+      N0, a_clear, hinweise, modus, gefunden, deckung, d1_manuell: Boolean(d1_fest), vorschlag,
+    };
+  }
+
+  function momente_entlang(S, N, k) {
+    const xis = [1.0];
+    if (1e-9 < k.xi_krit && k.xi_krit < 1.0 - 1e-9) xis.push(k.xi_krit);
+    xis.push(0.0);
+    const zeilen = [];
+    for (const xi of xis) {
+      let e1 = k.e_fuss + (k.e_kopf - k.e_fuss) * xi;
+      if ((S.system === 3 || S.system === 4) && xi === 0.0) e1 -= 2.0 * k.e_i;
+      const m0 = N * e1 / 1e6;
+      const m2 = N * k.e2 * m2_form(S.system, xi) / 1e6;
+      zeilen.push([xi * S.l / 1000.0, m0, m2, m0 + m2]);
+    }
+    return zeilen;
+  }
+
+  /* float(text.replace(",", ".")) wie in Python */
+  function _zahl(text) {
+    const roh = String(text).split(",").join(".");
+    const t = roh.trim().replace(/(\d)_(?=\d)/g, "$1");
+    if (/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t)) return parseFloat(t);
+    if (/^[+-]?(inf|infinity)$/i.test(t)) return t[0] === "-" ? -Infinity : Infinity;
+    if (/^[+-]?nan$/i.test(t)) return NaN;
+    throw new ValueError(`could not convert string to float: '${roh}'`);
+  }
+
+  G.NK = {
+    ValueError, ES, FYK, GAMMA_C, GAMMA_S, ALPHA_CC, EPS_C2, EPS_CU, N_STREIFEN, K_ASMIN, AUSN_MAX, EULER, m2_form,
+    STAB_D, STAB_N, N_MIN_KREIS, FCK_OPTIONEN, fmt,
+    VERFAHREN_ERC, VERFAHREN_P, VERFAHREN, EXPO_KLASSEN, ERC_KLASSEN, S_KLASSEN, NUTZUNGSDAUER, MANUELL,
+    DC_DEV_FAELLE, DC_DEV_STANDARD, betondeckung, Stuetze, beton_spannung, querschnitt, m_rd, n_zentrisch,
+    nennkruemmung, c_wert, nachweis, n_rd_biegung, as_min, n_rd_asmin, n_rd_max, as_erforderlich, berechne,
+    momente_entlang, _zahl, _tupelMax,
+  };
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+  <script>
+/* HTML-Ausgabe der bewehrten Stütze (Rechenweg, Tabellen, Varianten). Übertragung von nennkruemmung_stuetze.py, Teil 6 und 7. */
+(function (G) {
+  "use strict";
+  const PF = G.PyFmt;
+  const NK = G.NK;
+  const fmt = NK.fmt;
+
+  function _box(farbe, text) {
+    const stil = { gruen: ["#d4edda", "#155724", "#c3e6cb"], rot: ["#f8d7da", "#721c24", "#f5c6cb"],
+      gelb: ["#fff3cd", "#856404", "#ffeeba"] }[farbe];
+    return `<div style="margin:10px 0;padding:12px;background:${stil[0]};color:${stil[1]};` +
+      `border:1px solid ${stil[2]};border-radius:5px;font-weight:bold;">${text}</div>`;
+  }
+
+  function _karte(inhalt, farbe) {
+    if (farbe === undefined) farbe = "#007bff";
+    return `<div style="background:#f7f9fa;color:#222;padding:14px 18px;border-radius:8px;` +
+      `border-left:5px solid ${farbe};font-family:sans-serif;margin:8px 0;">${inhalt}</div>`;
+  }
+
+  function _tabelle(zeilen) {
+    const th = "padding:6px 14px 6px 6px;background:#e3ebf3;border-bottom:2px solid #9fb0c0;" +
+      "text-align:left;font-weight:600;";
+    let html = '<table class="rechenweg" style="border-collapse:collapse;font-size:0.95em;color:#222;width:100%;">' +
+      "<tr>" + ["Formel", "Eingesetzt", "Ergebnis"].map((t) => `<th style="${th}">${t}</th>`).join("") + "</tr>";
+    for (const z of zeilen) {
+      if (z[0] === "H") {
+        html += `<tr><td colspan="3" style="padding:12px 4px 4px 0;font-weight:bold;` +
+          `border-bottom:1px solid #9fb0c0;">${z[1]}</td></tr>`;
+      } else if (z.length === 3) {
+        html += `<tr><td style="padding:3px 18px 3px 0;vertical-align:top;">${z[0]}</td>` +
+          `<td style="padding:3px 18px 3px 0;vertical-align:top;color:#444;">${z[1]}</td>` +
+          `<td style="padding:3px 0;vertical-align:top;">${z[2]}</td></tr>`;
+      } else {
+        html += `<tr><td style="padding:3px 18px 3px 0;vertical-align:top;">${z[0]}</td>` +
+          `<td colspan="2" style="padding:3px 0;vertical-align:top;">${z[1]}</td></tr>`;
+      }
+    }
+    return html + "</table>";
+  }
+
+  const _TH = "padding:8px 14px;background:#e3ebf3;border-bottom:2px solid #9fb0c0;white-space:nowrap;font-weight:600;";
+  const _TD = "padding:7px 14px;white-space:nowrap;border-bottom:1px solid #dde3ea;";
+
+  function _html_tabelle(kopf, zeilen, opt) {
+    opt = opt || {};
+    const gruppen = opt.gruppen || null;
+    const links = opt.links === undefined ? [0] : opt.links;
+    const status = opt.status === undefined ? null : opt.status;
+    const fett_zeile = opt.fett_zeile === undefined ? null : opt.fett_zeile;
+    const n = kopf.length;
+    let html = '<div style="overflow-x:auto;max-width:100%;margin:6px 0 12px 0;">' +
+      '<table style="border-collapse:collapse;font-size:0.92em;background:#fff;color:#222;' +
+      'border:1px solid #c9d3dd;">';
+    if (gruppen) {
+      html += "<tr>" + gruppen.map(([text, span]) =>
+        `<th colspan="${span}" style="${_TH}text-align:center;border-left:1px solid #c9d3dd;` +
+        `padding-top:6px;padding-bottom:6px;">${text}</th>`).join("") + "</tr>";
+    }
+    html += "<tr>" + kopf.map((c, i) =>
+      `<th style="${_TH}text-align:${links.indexOf(i) >= 0 ? "left" : (i === status ? "center" : "right")};">${c}</th>`).join("") + "</tr>";
+    zeilen.forEach((z, r) => {
+      if (typeof z === "string") {
+        html += `<tr><td colspan="${n}" style="${_TD}background:#f8d7da;color:#721c24;` +
+          `font-weight:600;">${z}</td></tr>`;
+        return;
+      }
+      const bg = r % 2 === 0 ? "#ffffff" : "#f4f7fa";
+      html += "<tr>";
+      z.forEach((c, i) => {
+        let stil = `${_TD}background:${bg};text-align:${links.indexOf(i) >= 0 ? "left" : "right"};`;
+        if (r === fett_zeile) stil += "font-weight:700;background:#fff3cd;";
+        if (i === status) {
+          const farbe = c.indexOf("✅") >= 0 ? "background:#d4edda;color:#155724;" : "background:#f8d7da;color:#721c24;";
+          stil = `${_TD}${farbe}text-align:center;font-weight:700;`;
+        }
+        html += `<td style="${stil}">${c}</td>`;
+      });
+      html += "</tr>";
+    });
+    return html + "</table></div>";
+  }
+
+  function momententabelle(S, N, k) {
+    const kopf = ["x [m]", "M<sub>0Ed</sub> [kNm]", "M<sub>2</sub> [kNm]", "M<sub>Ed</sub> [kNm]"];
+    const werte = NK.momente_entlang(S, N, k);
+    const zeilen = werte.map(([x, m0, m2, med]) => [fmt(x), fmt(m0), fmt(m2), fmt(med)]);
+    let krit = 0;
+    for (let j = 1; j < werte.length; j++) if (Math.abs(werte[j][3]) > Math.abs(werte[krit][3])) krit = j;
+    const hinweis = '<div style="font-size:0.88em;color:#555;margin:-6px 0 10px 0;">' +
+      '<span style="background:#fff3cd;padding:1px 6px;border:1px solid #e6d28a;">Gelb</span> ' +
+      "= kritischer Schnitt: Dort ist M<sub>Ed</sub> am größten, er ist maßgebend für den Nachweis " +
+      "(M<sub>Ed</sub> ≤ M<sub>Rd</sub>).</div>";
+    return _html_tabelle(kopf, zeilen, { links: [], fett_zeile: krit }) + hinweis;
+  }
+
+  function iterationstabelle(S, As, N_rd) {
+    const kopf = ["N [kN]", "n", "K<sub>r</sub>", "e<sub>2</sub> [mm]", "e<sub>tot</sub> [mm]",
+      "M<sub>Ed</sub> [kNm]", "M<sub>Rd</sub> [kNm]", "M<sub>Ed</sub>/M<sub>Rd</sub>"];
+    const zeilen = [];
+    let fett = null;
+    [0.85, 0.92, 0.97, 1.0, 1.03, 1.08].forEach((f, j) => {
+      const N = N_rd * f;
+      const [, Mrd, Med, k] = NK.nachweis(S, As, N);
+      if (f === 1.0) fett = j;
+      zeilen.push([fmt(N / 1000), fmt(k.n, 3), fmt(k.Kr, 3), fmt(k.e2), fmt(k.e_tot),
+        fmt(Med / 1e6, 3), fmt(Mrd === null ? null : Mrd / 1e6, 3), fmt(Mrd === null ? null : Med / Mrd, 3)]);
+    });
+    return _html_tabelle(kopf, zeilen, { links: [], fett_zeile: fett });
+  }
+
+  // Zahlformate des Rechenwegs
+  function kz(x) { return PF.g(x).replace(".", ","); }
+  function kz1(x) { const t = PF.g(x); return (t.indexOf(".") >= 0 ? t : t + ".0").replace(".", ","); }
+  function gz(x, nd) { return PF.fixedTausend(x, nd || 0).split(",").join("\u00a0").replace(".", ","); }
+  function sci(x, nd) {
+    if (nd === undefined) nd = 3;
+    if (!x) return "0";
+    const ex = Math.floor(Math.log10(Math.abs(x)));
+    const p = parseFloat("1e" + ex);
+    return PF.fixed(x / p, nd).replace(".", ",") + "·10<sup>" + String(ex).replace("-", "−") + "</sup>";
+  }
+
+  function ausgabe(E) {
+    const S = E.S, k = E.kru;
+    const N_Ed = E.N_Ed;
+    const ausn_N = E.N_Rd > 0 ? N_Ed / E.N_Rd : Infinity;
+    const rho = E.As_gew / S.Ac * 100.0;
+    const d_bue_min = Math.max(6.0, E.d_l / 4.0);
+    const s_max = Math.min(20.0 * E.d_l, Math.min(S.b, S.h), 400.0);
+
+    let status;
+    if (E.ok_N && !E.hinweise.length) {
+      status = _box("gruen", `✅ Nachweis erfüllt: N<sub>Ed</sub> = ${fmt(N_Ed / 1000, 2)} kN ≤ ` +
+        `N<sub>Rd,max</sub> = ${fmt(E.N_Rd / 1000, 2)} kN ` +
+        `(Ausnutzung ${fmt(ausn_N * 100, 2)} %, maßgebend: ${E.massgebend})`);
+    } else if (E.ok_N) {
+      status = _box("gelb", `⚠️ Tragfähigkeit erfüllt (${fmt(ausn_N * 100, 2)} %), aber Hinweise beachten.`);
+    } else {
+      let zusatz = "";
+      if (E.vorschlag) {
+        const [n_w, d_w, As_w, N_w] = E.vorschlag;
+        zusatz = `<br>Die vorgegebene Bewehrung ${E.n_st} Ø${E.d_l} reicht nicht aus. ` +
+          `Erforderlich: <b>${n_w} Ø${d_w}</b> (A<sub>s</sub> = ${fmt(As_w / 100, 2)} cm², ` +
+          `N<sub>Rd,max</sub> = ${fmt(N_w / 1000, 2)} kN).`;
+      } else if (E.vorschlag === false) {
+        zusatz = `<br>Die vorgegebene Bewehrung ${E.n_st} Ø${E.d_l} reicht nicht aus, und auch die größte ` +
+          "zulässige Bewehrung genügt nicht: Querschnitt vergrößern oder Betonfestigkeit erhöhen.";
+      }
+      status = _box("rot", `⚠️ Nachweis NICHT erfüllt: N<sub>Ed</sub> = ${fmt(N_Ed / 1000, 2)} kN &gt; ` +
+        `N<sub>Rd,max</sub> = ${fmt(E.N_Rd / 1000, 2)} kN ` +
+        `(Ausnutzung ${fmt(ausn_N * 100, 2)} %, maßgebend: ${E.massgebend})` + zusatz);
+    }
+    const hin = E.hinweise.map((t) => `<div style="color:#856404;">⚠️ ${t}</div>`).join("");
+
+    const Mrd_txt = E.Mrd_Ned === null ? "–" : fmt(E.Mrd_Ned / 1e6, 3) + " kNm";
+    const ausn_M = E.Mrd_Ned === null ? "–" : fmt(E.Med_Ned / E.Mrd_Ned * 100, 1) + " %";
+    const e_y = S.mit_emin ? Math.max(k.e_i, k.e_min) : k.e_i;
+    const My = N_Ed * (e_y + k.e2) / 1e6;
+    const As_massg = E.As_erf === null ? null : Math.max(E.As_erf, E.As_min);
+
+    const As = E.As_gew, Ac = S.Ac, fcd = S.fcd, fyd = S.fyd;
+    const eps_yd = fyd / NK.ES;
+    const nu = 1.0 + k.omega;
+    const ist2011 = S.ausgabe === "2011";
+    const Z = [];
+    const H = (text) => Z.push(["H", text]);
+    const I = (name, wert) => Z.push([name, wert]);
+    const R = (formel, eingesetzt, ergebnis) => Z.push([formel, eingesetzt, ergebnis]);
+
+    H("Eingang");
+    if (S.kreis) {
+      I("Kreisquerschnitt D", `${fmt(S.h / 10, 0)} cm, C${PF.fixed(S.fck, 0)}/B500B, l<sub>0</sub> = ${fmt(S.l0 / 1000)} m`);
+    } else {
+      I("Querschnitt b × h", `${fmt(S.b / 10, 0)} × ${fmt(S.h / 10, 0)} cm, C${PF.fixed(S.fck, 0)}/B500B, l<sub>0</sub> = ${fmt(S.l0 / 1000)} m`);
+    }
+    I("Bewehrung", `${E.n_st} Ø${E.d_l}` + (S.kreis ? " (auf dem Umfang verteilt)" : E.n_st === 4 ? " (je Ecke 1 Stab)" : "") +
+      ` → A<sub>s</sub> = ${fmt(E.As_gew / 100, 3)} cm² (` +
+      (E.modus === "fix" ? "vorgegeben" : "bemessen: kleinste ausreichende Stabwahl") + ")");
+    const sy = NK.EULER[S.system];
+    I("System", `Eulerfall ${S.system}: ${sy.name} (${sy.lager}), l = ${fmt(S.l / 1000)} m, ` +
+      `l<sub>0</sub> = ${kz1(sy.beta)}·l = ${fmt(S.l0 / 1000)} m`);
+    I("N<sub>Ed</sub>", `${fmt(N_Ed / 1000, 2)} kN`);
+    I("Lastausmitte e<sub>0</sub> (am Kopf)", `${fmt(S.e0 / 10, 2)} cm = ${fmt(S.e0, 1)} mm`);
+
+    if (E.deckung) {
+      const dk = E.deckung;
+      H(`Betondeckung nach EC2 (DIN EN 1992-1-1:2025-09, 6.5), Expositionsklasse ${dk.expo}`);
+      I("Verfahren / Klasse / Nutzungsdauer", `${dk.verfahren}: ${dk.klasse}, ${dk.nd} Jahre`);
+      I("c<sub>min,dur</sub> (Tabelle 6.3 / 6.4 bzw. P.2)", `${fmt(dk.c_min_dur, 0)} mm`);
+      I("c<sub>min,b</sub> = Stabdurchmesser (Bügel)", `${fmt(dk.c_min_b, 0)} mm`);
+      R("c<sub>min</sub> = max(c<sub>min,dur</sub>; c<sub>min,b</sub>; 10 mm)  (6.2)",
+        `max(${fmt(dk.c_min_dur, 0)}; ${fmt(dk.c_min_b, 0)}; 10)`, `${fmt(dk.c_min, 0)} mm`);
+      I(`Δc<sub>dev</sub> (Tabelle 6.7, ${dk.dc_dev_fall.split(":")[0]})`, `${fmt(dk.dc_dev, 0)} mm`);
+      R("c<sub>nom</sub> = c<sub>min</sub> + Δc<sub>dev</sub>  (6.1)",
+        `${fmt(dk.c_min, 0)} + ${fmt(dk.dc_dev, 0)}`, `<b>${fmt(dk.c_nom, 0)} mm</b>`);
+    }
+
+    H("Achsabstand");
+    if (E.d1_manuell) {
+      I("Achsabstand d<sub>1</sub> (von Hand vorgegeben)", `${fmt(S.d1, 1)} mm`);
+    } else {
+      const c_nom_v = S.d1 - E.d_bue - E.d_l / 2.0;
+      R("d<sub>1</sub> = c<sub>nom</sub> + Ø<sub>Bügel</sub> + Ø<sub>Längsstab</sub>/2",
+        `${kz(PF.round(c_nom_v, 1))} + ${kz(E.d_bue)} + ${kz(E.d_l)}/2`, `${fmt(S.d1, 1)} mm`);
+    }
+    if (S.kreis) {
+      R("i<sub>s</sub> = (D/2 − d<sub>1</sub>)/√2  (Trägheitsradius der Bewehrung)",
+        `(${kz(S.h)}/2 − ${fmt(S.d1, 1)}) / √2`, `${fmt(S.i_s, 1)} mm`);
+      R("Nutzhöhe d = D/2 + i<sub>s</sub>", `${kz(S.h)}/2 + ${fmt(S.i_s, 1)}`, `${fmt(S.h / 2 + S.i_s, 1)} mm`);
+    } else {
+      R("Nutzhöhe d = h − d<sub>1</sub>", `${kz(S.h)} − ${fmt(S.d1, 1)}`, `${fmt(S.h - S.d1, 1)} mm`);
+    }
+
+    H("Baustoffe und Querschnitt");
+    if (S.kreis) R("A<sub>c</sub> = π·D²/4", `π · ${kz(S.h)}²/4`, `${gz(Ac)} mm²`);
+    else R("A<sub>c</sub> = b·h", `${kz(S.b)} · ${kz(S.h)}`, `${gz(Ac)} mm²`);
+    R("A<sub>s</sub> = n·π·Ø²/4", `${E.n_st} · π · ${kz(E.d_l)}²/4`, `${fmt(As, 2)} mm²`);
+    R("f<sub>cd</sub> = α<sub>cc</sub>·f<sub>ck</sub>/γ<sub>C</sub>", `${kz(NK.ALPHA_CC)} · ${kz(S.fck)} / ${kz(NK.GAMMA_C)}`, `${fmt(fcd, 3)} N/mm²`);
+    R("f<sub>yd</sub> = f<sub>yk</sub>/γ<sub>S</sub>", `${kz(NK.FYK)} / ${kz(NK.GAMMA_S)}`, `${fmt(fyd, 3)} N/mm²`);
+    R("ε<sub>yd</sub> = f<sub>yd</sub>/E<sub>s</sub>", `${fmt(fyd, 3)} / ${gz(NK.ES)}`, fmt(eps_yd, 6));
+    R("ω = A<sub>s</sub>·f<sub>yd</sub>/(A<sub>c</sub>·f<sub>cd</sub>)",
+      `${fmt(As, 2)} · ${fmt(fyd, 3)} / (${gz(Ac)} · ${fmt(fcd, 3)})`, fmt(k.omega, 4));
+
+    H("Schlankheit" + (ist2011 ? "" : " (Anhang O.6)"));
+    if (S.kreis) R("i = D/4", `${kz(S.h)} / 4`, `${fmt(S.i, 3)} mm`);
+    else R("i = h/√12", `${kz(S.h)} / √12`, `${fmt(S.i, 3)} mm`);
+    R("λ = l<sub>0</sub>/i", `${kz(S.l0)} / ${fmt(S.i, 3)}`, fmt(k.lam, 2));
+    R("n = N<sub>Ed</sub>/(A<sub>c</sub>·f<sub>cd</sub>)", `${gz(N_Ed)} / (${gz(Ac)} · ${fmt(fcd, 3)})`, fmt(k.n, 4));
+    if (ist2011) {
+      R("λ<sub>lim</sub> = 25 (n ≥ 0,41) bzw. 16/√n  (NA 5.8.3.1)",
+        k.n >= 0.41 ? "25" : `16 / √${fmt(k.n, 4)}`, fmt(k.lam_lim, 2));
+    } else {
+      const [A_, B_, C_] = k.abc;
+      R("A = 1/(1+0,2·φ<sub>eff,b</sub>)", `1 / (1 + 0,2 · ${kz1(S.phi_ef)})`, fmt(A_, 3));
+      R("B = √(1+2ω)", `√(1 + 2 · ${fmt(k.omega, 4)})`, fmt(B_, 3));
+      R("C = 1,7 − r<sub>m</sub>", "Ersatzwert nach O.6, wenn r<sub>m</sub> nicht bekannt", kz(C_));
+      R("λ<sub>lim</sub> = 20·A·B·C/√n  (DIN EN 1992-1-1:2025-09, Gl. O.12)",
+        `20 · ${fmt(A_, 3)} · ${fmt(B_, 3)} · ${kz(C_)} / √${fmt(k.n, 4)}`, fmt(k.lam_lim, 2));
+    }
+    R("Prüfung: λ ≤ λ<sub>lim</sub> ?", `${fmt(k.lam, 2)} ${k.theorie2 ? "&gt;" : "≤"} ${fmt(k.lam_lim, 2)}`,
+      k.theorie2 ? "Theorie II. Ordnung nötig" : "Theorie I. Ordnung genügt");
+
+    const cw = NK.c_wert(S);
+    H("Nennkrümmung (Imperfektion, Θ<sub>i</sub> = 1/200, c = " +
+      (cw === 8.0 ? "8, ausgesteift" : (cw === 10.0 && S.system === 1) ? "10, nicht ausgesteift" : fmt(cw, 0)) + ")");
+    R("e<sub>i</sub> = l<sub>0</sub>/400", `${kz(S.l0)} / 400`, `${fmt(k.e_i, 2)} mm`);
+    if (S.mit_emin) {
+      R("e<sub>min</sub> = max(h/30; 20 mm), zusätzlich angesetzt", `max(${kz(S.h)}/30; 20)`, `${fmt(k.e_min, 2)} mm`);
+      R("e<sub>Kopf</sub> = max(e<sub>0</sub> + e<sub>i</sub>; e<sub>min</sub>)",
+        `max(${fmt(S.e0, 2)} + ${fmt(k.e_i, 2)}; ${fmt(k.e_min, 2)})`, `${fmt(k.e_kopf, 2)} mm`);
+      R("e<sub>Fuß</sub> = max(e<sub>i</sub>; e<sub>min</sub>)", `max(${fmt(k.e_i, 2)}; ${fmt(k.e_min, 2)})`, `${fmt(k.e_fuss, 2)} mm`);
+    } else {
+      R("e<sub>Kopf</sub> = e<sub>0</sub> + e<sub>i</sub>", `${fmt(S.e0, 2)} + ${fmt(k.e_i, 2)}`, `${fmt(k.e_kopf, 2)} mm`);
+      if (S.system === 1) {
+        I("e<sub>Fuß</sub> = e<sub>0</sub> + e<sub>i</sub> (Kragstütze: Moment aus e<sub>0</sub> konstant)", `${fmt(k.e_fuss, 2)} mm`);
+      } else if (S.system === 2) {
+        I("e<sub>Fuß</sub> = e<sub>i</sub> (nur Imperfektion)", `${fmt(k.e_fuss, 2)} mm`);
+      } else {
+        R("e<sub>Fuß</sub> = −0,5·e<sub>0</sub> + e<sub>i</sub> (Übertragung an den eingespannten Fuß)",
+          `−0,5 · ${fmt(S.e0, 2)} + ${fmt(k.e_i, 2)}`, `${fmt(k.e_fuss, 2)} mm`);
+      }
+    }
+    if (k.theorie2) {
+      const beta = Math.max(0.0, 0.35 + S.fck / 200.0 - k.lam / 150.0);
+      const kr_roh = (nu - k.n) / (nu - 0.4);
+      const kr_note = Math.abs(kr_roh - k.Kr) > 1e-9 ? " (auf 0 bzw. 1 begrenzt)" : "";
+      const dd = 2.0 * S.i_s;
+      R("n<sub>u</sub> = 1 + ω  (n<sub>bal</sub> = 0,4)", `1 + ${fmt(k.omega, 4)}`, fmt(nu, 4));
+      R("K<sub>r</sub> = (n<sub>u</sub> − n)/(n<sub>u</sub> − n<sub>bal</sub>) ≤ 1",
+        `(${fmt(nu, 4)} − ${fmt(k.n, 4)}) / (${fmt(nu, 4)} − 0,4)`, fmt(k.Kr, 4) + kr_note);
+      R("β = 0,35 + f<sub>ck</sub>/200 − λ/150", `0,35 + ${kz(S.fck)}/200 − ${fmt(k.lam, 2)}/150`, fmt(beta, 3));
+      R("K<sub>φ</sub> = 1 + β·φ<sub>eff,b</sub>", `1 + ${fmt(beta, 3)} · ${kz1(S.phi_ef)}`, fmt(k.Kphi, 3));
+      if (ist2011) {
+        R("k<sub>1</sub> = 1 (λ ≥ 35) bzw. λ/10 − 2,5", `λ = ${fmt(k.lam, 2)}`, fmt(k.k1, 3));
+        R("1/r<sub>0</sub> = ε<sub>yd</sub>/(0,45·d)", `${fmt(eps_yd, 6)} / (0,45 · ${fmt(S.h / 2 + S.i_s, 1)})`,
+          sci(k.inv_r0) + " mm<sup>−1</sup>");
+        const inv_r_o_k1 = k.Kr * k.Kphi * k.inv_r0;
+        R("1/r = K<sub>r</sub>·K<sub>φ</sub>·(1/r<sub>0</sub>)", `${fmt(k.Kr, 4)} · ${fmt(k.Kphi, 3)} · ${sci(k.inv_r0)}`,
+          sci(inv_r_o_k1) + " mm<sup>−1</sup>");
+        R("e<sub>2</sub> = k<sub>1</sub>·(1/r)·l<sub>0</sub>²/10", `${fmt(k.k1, 3)} · ${sci(inv_r_o_k1)} · ${gz(S.l0)}² / 10`,
+          `${fmt(k.e2, 2)} mm`);
+      } else {
+        if (S.kreis) R("d − d′ = 2·i<sub>s</sub>  (Umfangsbewehrung, Annahme)", `2 · ${fmt(S.i_s, 1)}`, `${fmt(dd, 1)} mm`);
+        else R("d − d′ = h − 2·d<sub>1</sub>", `${kz(S.h)} − 2 · ${fmt(S.d1, 1)}`, `${fmt(dd, 1)} mm`);
+        R("1/r<sub>0</sub> = 2·ε<sub>yd</sub>/(d − d′)  (Gl. O.19)", `2 · ${fmt(eps_yd, 6)} / ${fmt(dd, 1)}`,
+          sci(k.inv_r0) + " mm<sup>−1</sup>");
+        R("1/r = K<sub>r</sub>·K<sub>φ</sub>·(1/r<sub>0</sub>)", `${fmt(k.Kr, 4)} · ${fmt(k.Kphi, 3)} · ${sci(k.inv_r0)}`,
+          sci(k.inv_r) + " mm<sup>−1</sup>");
+        R("e<sub>2</sub> = (1/r)·l<sub>0</sub>²/c<sub>1/r</sub>  (Gl. O.18)", `${sci(k.inv_r)} · ${gz(S.l0)}² / ${fmt(cw, 0)}`, `${fmt(k.e2, 2)} mm`);
+      }
+    }
+
+    H("Bemessungsmoment");
+    if ((S.system === 3 || S.system === 4) && k.terme.length) {
+      const [t1, t2, t3] = k.terme.map((t) => N_Ed * t / 1e6);
+      R("M<sub>Ed</sub> = max{M<sub>0Ed</sub> + M<sub>2</sub>; M<sub>02</sub>; |M<sub>01</sub> − 0,5·M<sub>2</sub> − 2·N<sub>Ed</sub>·e<sub>i</sub>|}  (Gl. O.13)",
+        `max{${fmt(t1, 3)}; ${fmt(t2, 3)}; ${fmt(t3, 3)}}`, `${fmt(Math.max(t1, t2, t3), 3)} kNm`);
+    }
+    if (S.system === 1) I("Kritischer Schnitt (größtes M<sub>Ed</sub>)", "Fuß, an der Einspannung");
+    else I("Kritischer Schnitt x (größtes M<sub>Ed</sub>)", `${fmt(k.xi_krit * S.l / 1000)} m`);
+    R("e<sub>tot</sub> = e<sub>0,krit</sub> + e<sub>2,krit</sub>", `${fmt(k.e0_krit, 2)} + ${fmt(k.e2_krit, 2)}`, `${fmt(k.e_tot, 2)} mm`);
+    const m0 = N_Ed * k.e0_krit / 1e6, m2 = N_Ed * k.e2_krit / 1e6;
+    R("M<sub>0Ed</sub> = N<sub>Ed</sub>·e<sub>0,krit</sub>", `${fmt(N_Ed / 1000, 2)} · ${fmt(k.e0_krit / 1000, 5)}`, `${fmt(m0, 3)} kNm`);
+    R("M<sub>2</sub> = N<sub>Ed</sub>·e<sub>2,krit</sub>", `${fmt(N_Ed / 1000, 2)} · ${fmt(k.e2_krit / 1000, 5)}`, `${fmt(m2, 3)} kNm`);
+    R("M<sub>Ed,z</sub> = M<sub>0Ed</sub> + M<sub>2</sub>", `${fmt(m0, 3)} + ${fmt(m2, 3)}`, `${fmt(E.Med_Ned / 1e6, 3)} kNm`);
+    if (!S.kreis) {
+      R("M<sub>Ed,y</sub> (Gegenrichtung: nur Imperfektion + M<sub>2</sub>)",
+        `${fmt(N_Ed / 1000, 2)} · (${fmt(e_y / 1000, 5)} + ${fmt(k.e2 / 1000, 5)})`, `${fmt(My, 3)} kNm`);
+    }
+
+    H("Querschnittswiderstand");
+    I("M<sub>Rd</sub>(N<sub>Ed</sub>) aus der Dehnungsebene (Parabel-Rechteck-Diagramm)", Mrd_txt);
+    if (E.Mrd_Ned === null) I("M<sub>Ed</sub>/M<sub>Rd</sub>", ausn_M);
+    else R("M<sub>Ed</sub>/M<sub>Rd</sub>", `${fmt(E.Med_Ned / 1e6, 3)} / ${fmt(E.Mrd_Ned / 1e6, 3)}`, ausn_M);
+    R("N<sub>0</sub> = A<sub>c</sub>·f<sub>cd</sub> + A<sub>s</sub>·σ<sub>s</sub>, σ<sub>s</sub> = min(f<sub>yd</sub>; E<sub>s</sub>·ε<sub>c2</sub>)  (zentrisch, ohne Knicken)",
+      `(${gz(Ac)} · ${fmt(fcd, 3)} + ${fmt(As, 2)} · ${fmt(Math.min(fyd, NK.ES * NK.EPS_C2), 3)}) / 1000`, `${fmt(E.N0 / 1000, 1)} kN`);
+
+    H("Maximale Tragfähigkeit");
+    I("N<sub>Rd</sub> aus Biegung (M<sub>Ed</sub>(N) = M<sub>Rd</sub>(N), iterativ, Tabelle unten)", `${fmt(E.N_Rd_biegung / 1000, 2)} kN`);
+    const k_as = ist2011 ? "0,15" : "0,1";
+    R(`N<sub>Rd</sub> aus A<sub>s,min</sub>: N = A<sub>s</sub>·f<sub>yd</sub>/${k_as}`,
+      `(${fmt(As, 2)} · ${fmt(fyd, 3)} / ${k_as}) / 1000`, `${fmt(E.N_Rd_asmin / 1000, 2)} kN`);
+    R("<b>N<sub>Rd,max</sub></b> = Minimum, maßgebend: " + E.massgebend,
+      `min(${fmt(E.N_Rd_biegung / 1000, 2)}; ${fmt(E.N_Rd_asmin / 1000, 2)})`,
+      `<b style="color:#28a745;font-size:1.15em;">${fmt(E.N_Rd / 1000, 2)} kN</b>`);
+    R("Ausnutzung N<sub>Ed</sub>/N<sub>Rd,max</sub>", `${fmt(N_Ed / 1000, 2)} / ${fmt(E.N_Rd / 1000, 2)}`, `<b>${fmt(ausn_N * 100, 2)} %</b>`);
+
+    H("Bewehrung");
+    if (ist2011) {
+      R("A<sub>s,min</sub> = 0,15·N<sub>Ed</sub>/f<sub>yd</sub>  (NA 9.5.2)", `0,15 · ${gz(N_Ed)} / ${fmt(fyd, 3)}`, `${fmt(E.As_min, 1)} mm²`);
+    } else {
+      R("A<sub>s,min</sub> = max(0,1·N<sub>Ed</sub>/f<sub>yd</sub>; 0,002·A<sub>c</sub>)  (Tab. 12.3)",
+        `max(0,1 · ${gz(N_Ed)} / ${fmt(fyd, 3)}; 0,002 · ${gz(Ac)})`, `${fmt(E.As_min, 1)} mm²`);
+    }
+    R("A<sub>s,max</sub> = 0,04·A<sub>c</sub>", `0,04 · ${gz(Ac)}`, `${fmt(E.As_max, 1)} mm²`);
+    R("Bewehrungsgrad ρ = A<sub>s</sub>/A<sub>c</sub>", `${fmt(As, 2)} / ${gz(Ac)}`, `${fmt(rho, 3)} %`);
+    I("A<sub>s,erf</sub> aus Biegung (für N<sub>Ed</sub>)",
+      E.As_erf === null ? "&gt; A<sub>s,max</sub> (nicht erreichbar)" : `${fmt(E.As_erf, 1)} mm²`);
+    if (As_massg === null) {
+      I("A<sub>s1</sub> je Ecke", "–");
+    } else {
+      R("A<sub>s1</sub> je Ecke = max(A<sub>s,erf</sub>; A<sub>s,min</sub>)/4", `max(${fmt(E.As_erf, 1)}; ${fmt(E.As_min, 1)}) / 4`,
+        `${fmt(As_massg / 4, 1)} mm²` + (E.As_min > E.As_erf ? " (M: Mindestbewehrung maßgebend)" : ""));
+    }
+    I("Bügel", `Ø${fmt(E.d_bue, 0)} (min. Ø${fmt(d_bue_min, 1)}), s ≤ ${fmt(s_max, 0)} mm (EC2 9.5.3)`);
+    if (E.modus === "auto") {
+      H("Ergebnis der Bemessung");
+      if (As_massg === null || !E.gefunden) {
+        I("Erforderliche Bewehrung", "nicht erreichbar (&gt; A<sub>s,max</sub>): Querschnitt vergrößern " +
+          "oder Betonfestigkeit erhöhen");
+      } else {
+        R("A<sub>s,erf</sub> = max(A<sub>s,erf</sub>; A<sub>s,min</sub>)",
+          `max(${fmt(E.As_erf, 1)}; ${fmt(E.As_min, 1)})`, `<b>${fmt(As_massg / 100, 2)} cm²</b>`);
+        I("Gewählt", `<b>${E.n_st} Ø${E.d_l}</b> → A<sub>s,vorh</sub> = ${fmt(E.As_gew / 100, 2)} cm² ` +
+          `≥ A<sub>s,erf</sub> = ${fmt(As_massg / 100, 2)} cm²`);
+      }
+    }
+    let verlauf_annahme;
+    if (S.system === 2) {
+      verlauf_annahme = "Moment I. Ordnung linear\n        zwischen Fuß und Kopf, " +
+        "M<sub>2</sub>(x) = N·e<sub>2</sub>·sin(π·x/l<sub>0</sub>).";
+    } else if (S.system === 1) {
+      verlauf_annahme = "Kragstütze: Moment I. Ordnung aus e<sub>0</sub> über die Höhe konstant, " +
+        "M<sub>2</sub> am Fuß am größten, M<sub>Ed</sub> = N·(e<sub>0</sub> + e<sub>i</sub> + e<sub>2</sub>) an der Einspannung.";
+    } else {
+      verlauf_annahme = "Last mit e<sub>0</sub> am Kopf, Moment am eingespannten Fuß −0,5·N·e<sub>0</sub> " +
+        "(Übertragungsfaktor 0,5), Moment I. Ordnung linear; M<sub>2</sub> nach Bild O.1 " +
+        "(größter Wert N·e<sub>2</sub>, eingespannte Enden −0,5·N·e<sub>2</sub>, gelenkiges Ende 0), " +
+        "M<sub>Ed</sub> nach Gl. (O.13).";
+    }
+    let bew_annahme;
+    if (S.kreis) {
+      bew_annahme = `Kreisquerschnitt: ${E.n_st} Stäbe gleichmäßig auf dem Umfang (kein Stab im äußersten Rand); ` +
+        "der Querschnitt ist in jeder Richtung gleich, M<sub>Ed</sub> ist das resultierende Moment. " +
+        "d − d′ = 2·i<sub>s</sub> und d = D/2 + i<sub>s</sub> mit dem Trägheitsradius i<sub>s</sub> " +
+        "der Bewehrung (Annahme analog DIN EN 1992-1-1:2011, 5.8.8.3(2)).";
+    } else {
+      bew_annahme = "Bewehrung in 2 Lagen (A<sub>s</sub>/2 je Seite); einachsige Biegung um die Achse mit Höhe h, " +
+        "die Gegenrichtung\n        (nur Imperfektion) wird getrennt betrachtet, keine zweiachsige Interaktion.";
+    }
+
+    return _karte(`
+      <h3 style="margin-top:0;">📊 Nennkrümmungsverfahren – Ergebnisse</h3>
+      ${status}${hin}
+      ${_tabelle(Z)}
+      <h4 style="margin:18px 0 4px 0;">Momente entlang der Stütze bei N<sub>Ed</sub> (Kopf, kritischer Schnitt, Fuß)</h4>
+      ${momententabelle(S, N_Ed, k)}
+      <h4 style="margin:18px 0 4px 0;">Iteration um N<sub>Rd</sub> aus Biegung (M<sub>Ed</sub>(N) gegen M<sub>Rd</sub>(N))</h4>
+      ${iterationstabelle(S, E.As_gew, E.N_Rd_biegung)}
+      <p style="font-size:0.85em;color:#555;">
+        Annahmen: f<sub>cd</sub> = ${NK.ALPHA_CC}·f<sub>ck</sub>/${NK.GAMMA_C}, f<sub>yd</sub> = 500/${NK.GAMMA_S}; Parabel-Rechteck-Diagramm;
+        ${bew_annahme} ${verlauf_annahme} Mindestausmitte nur, wenn ihr Schalter aktiv ist.
+        Bügelabstand: Verschärfungen des NA an Decken/Stößen separat prüfen.
+      </p>`);
+  }
+
+  /* Zeilen 'b h N_Ed [fck [e0]]' (Leerzeichen oder ';') */
+  function _teile(zeile) {
+    return zeile.split(/[;\s]+/).filter((t) => t);
+  }
+
+  function _fehlertext(ex) {
+    return ex && ex.message !== undefined ? ex.message : String(ex);
+  }
+
+  function varianten_html(text, basis) {
+    const kopf = ["b×h [cm]", "C", "e<sub>0</sub> [cm]", "λ", "Bewehrung", "A<sub>s,vorh</sub> [cm²]",
+      "N<sub>Ed</sub> [kN]", "N<sub>Rd,max</sub> [kN]", "Ausnutzung", "maßgebend", "A<sub>s,erf</sub> [cm²]", "Nachweis"];
+    const zeilen_html = [];
+    let anzahl = 0;
+    text.split(/\r\n|\r|\n/).forEach((roh, idx) => {
+      const nr = idx + 1;
+      const zeile = roh.trim();
+      if (!zeile || zeile.startsWith("#")) return;
+      anzahl += 1;
+      let zellen;
+      try {
+        const teile = _teile(zeile);
+        if ([3, 4, 5].indexOf(teile.length) < 0) throw new NK.ValueError("erwartet: b h N_Ed [fck [e0]]");
+        const b = NK._zahl(teile[0]), h = NK._zahl(teile[1]), N_Ed = NK._zahl(teile[2]);
+        const kw = Object.assign({}, basis);
+        kw.e0_cm = 0.0;
+        if (teile.length >= 4) kw.fck = NK._zahl(teile[3]);
+        if (teile.length === 5) kw.e0_cm = NK._zahl(teile[4]);
+        kw.b_cm = b; kw.h_cm = h; kw.N_Ed_kN = N_Ed;
+        const E = NK.berechne(kw);
+        const ausn = E.N_Rd > 0 ? E.N_Ed / E.N_Rd : Infinity;
+        const ok = E.ok_N && E.gefunden;
+        zellen = [`${fmt(b, 0)}×${fmt(h, 0)}`, `${PF.fixed(E.S.fck, 0)}`, fmt(E.S.e0 / 10, 1),
+          fmt(E.kru.lam, 1), `${E.n_st} Ø${E.d_l}`, fmt(E.As_gew / 100, 3),
+          fmt(N_Ed, 2), fmt(E.N_Rd / 1000, 2), `${fmt(ausn * 100, 2)} %`,
+          E.N_Rd_biegung <= E.N_Rd_asmin ? "Biegung" : "A<sub>s,min</sub>",
+          E.As_erf === null ? "&gt; max" : fmt(E.As_erf / 100, 3),
+          ok ? "✅ erfüllt" : "⚠️ nicht erfüllt"];
+      } catch (ex) {
+        zellen = `Zeile ${nr}: „${zeile}“ → ❌ ${_fehlertext(ex)}`;
+      }
+      zeilen_html.push(zellen);
+    });
+    if (anzahl === 0) return _box("gelb", "Keine Varianten eingegeben (Format je Zeile: b h N_Ed [fck [e0]]).");
+    return _karte(
+      '<h3 style="margin-top:0;">📋 Varianten</h3>' +
+      _html_tabelle(kopf, zeilen_html, { links: [0, 4, 9], status: 11 }) +
+      '<p style="font-size:0.85em;color:#555;">Alle weiteren Eingaben (Knicklänge, Deckung, Bügel, Bewehrung …) ' +
+      "kommen aus den Feldern oben. Erfüllt, solange die Ausnutzung höchstens 100,01 % beträgt.</p>",
+      "#17a2b8");
+  }
+
+  G.AUS = { _box, _karte, _tabelle, _html_tabelle, momententabelle, iterationstabelle, ausgabe, varianten_html,
+    kz, kz1, gz, sci, _teile, _fehlertext };
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+  <script>
+/* Unbewehrte Stütze nach DIN EN 1992-1-1:2025-09, Abschnitt 14. Übertragung von unbewehrt_stuetze.py. */
+(function (G) {
+  "use strict";
+  const PF = G.PyFmt;
+  const NK = G.NK;
+  const AUS = G.AUS;
+  const fmt = NK.fmt;
+
+  const FCK_MAX_UNBEW = 55.0;
+  const LAM_LIM = 86.0;
+  const ALPHA_CC = 0.85;
+  const KC_PL = 0.8;
+  const GAMMA_C = 1.5;
+  const _FCK_CUBE = { 8: 10, 12: 15, 16: 20, 20: 25, 25: 30, 30: 37, 35: 45, 40: 50, 45: 55, 50: 60, 55: 67 };
+
+  function fck_klasse(fck) {
+    const f = Math.trunc(PF.round(fck, 0));
+    return `C${f}/${f in _FCK_CUBE ? _FCK_CUBE[f] : f + 5}`;
+  }
+
+  function rechne_unbewehrt(b_cm, h_cm, l0_m, fck, e0_cm, N_Ed_kN, phi_ef) {
+    if (phi_ef === undefined) phi_ef = 0.0;
+    if (Math.min(b_cm, h_cm, l0_m) <= 0) throw new NK.ValueError("b, h und l0 müssen größer als 0 sein.");
+    if (N_Ed_kN <= 0) throw new NK.ValueError("N_Ed muss größer als 0 sein.");
+    if (fck >= FCK_MAX_UNBEW) {
+      throw new NK.ValueError("Das vereinfachte Verfahren nach DIN EN 1992-1-1:2025-09, 14.4.5.2 (1) gilt nur für " +
+        "unbewehrten Beton mit f_ck < 55 N/mm².");
+    }
+    const l0_cm = l0_m * 100.0;
+    const i_cm = h_cm / Math.sqrt(12.0);
+    const lam = l0_cm / i_cm;
+    const etot_cm = e0_cm + l0_cm / 400.0;
+    const fcd = ALPHA_CC * fck / GAMMA_C;
+    const fcd_pl = KC_PL * fcd;
+    const x = etot_cm / h_cm, lh = l0_cm / h_cm;
+    const zaehler = 1.0 - (2.1 + 0.02 * lh) * x;
+    const nenner = 1.0 + Math.pow(lh, 2) * (0.9 + 6.0 * x) * ((0.8 + phi_ef) / 1000.0) * Math.pow(fcd_pl / 20.0, 0.6);
+    const theta_roh = zaehler / nenner;
+    const theta = Math.max(0.0, theta_roh);
+    const A_m2 = (b_cm / 100.0) * (h_cm / 100.0);
+    const N_Rd_MN = A_m2 * fcd_pl * theta;
+    const N_Rd_kN = N_Rd_MN * 1000.0;
+    const ausn = N_Rd_kN > 0 ? N_Ed_kN / N_Rd_kN : Infinity;
+    return {
+      b: b_cm, h: h_cm, l0: l0_m, fck, e0: e0_cm, N_Ed: N_Ed_kN, i: i_cm, lam, etot: etot_cm, theta_roh, theta,
+      fcd_pl, fcd, lh, x, zaehler, nenner, N_Rd_MN, N_Rd: N_Rd_kN, ausn, phi_ef,
+      ok: N_Rd_kN > 0 && PF.round(N_Ed_kN / N_Rd_kN * 100.0, 2) <= 100.01,
+      lam_ok: lam <= LAM_LIM,
+    };
+  }
+
+  function ausgabe_unbewehrt(r) {
+    let status;
+    if (r.ok) {
+      status = AUS._box("gruen", `✅ Tragfähigkeit nachgewiesen: N<sub>Ed</sub> ≤ N<sub>Rd</sub> ` +
+        `(Ausnutzung: ${fmt(r.ausn * 100, 1)} %)`);
+    } else {
+      status = AUS._box("rot", `⚠️ Die Einwirkung N<sub>Ed</sub> (${fmt(r.N_Ed, 1)} kN) ist größer als der ` +
+        `Widerstand N<sub>Rd</sub> (${fmt(r.N_Rd, 1)} kN).<br>➔ ` +
+        `<b>Die Stütze kann nicht unbewehrt ausgeführt werden!</b> ` +
+        `(Ausnutzung: ${fmt(r.ausn * 100, 1)} %)`);
+    }
+    const titel = "📊 Ergebnisse unbewehrte Stütze (DIN EN 1992-1-1:2025-09, 14.4.5.2)";
+    const kz = AUS.kz, kz1 = AUS.kz1;
+    const b = r.b, h = r.h, l0cm = r.l0 * 100.0;
+    const fcd = r.fcd, fcd_pl = r.fcd_pl, phi = r.phi_ef;
+    const lh = r.lh, x = r.x;
+    const Z = [];
+    Z.push(["H", "Eingang"],
+      ["Normalkraft N<sub>Ed</sub>", `${fmt(r.N_Ed, 1)} kN`],
+      ["Querschnitt b × h / Knicklänge l<sub>0</sub>", `${fmt(b, 0)} × ${fmt(h, 0)} cm / ${fmt(r.l0)} m`],
+      ["Beton", `<b>${fck_klasse(r.fck)}</b> (f<sub>ck</sub> = ${fmt(r.fck, 0)} N/mm²)`],
+      ["Effektive Kriechzahl φ<sub>eff,b</sub>", kz1(phi)]);
+    Z.push(["H", "Baustoffkennwerte"],
+      ["f<sub>cd</sub> = α<sub>cc</sub>·f<sub>ck</sub>/γ<sub>C</sub>", `${kz(ALPHA_CC)} · ${kz(r.fck)} / ${kz(GAMMA_C)}`,
+        `${fmt(fcd, 3)} MN/m²`],
+      ["f<sub>cd,pl</sub> = k<sub>c,pl</sub>·f<sub>cd</sub>  (Gl. 14.1)", `${kz(KC_PL)} · ${fmt(fcd, 3)}`,
+        `${fmt(fcd_pl, 3)} MN/m²`]);
+    Z.push(["H", "Schlankheit"],
+      ["l<sub>0</sub> = β·l", "als Knicklänge eingegeben", `${kz(l0cm)} cm`],
+      ["i = h/√12", `${kz(h)} / √12`, `${fmt(r.i, 3)} cm`],
+      ["λ = l<sub>0</sub>/i", `${kz(l0cm)} / ${fmt(r.i, 3)}`, fmt(r.lam, 2)]);
+    Z.push(["H", "Gesamtausmitte"],
+      ["e<sub>i</sub> = l<sub>0</sub>/400", `${kz(l0cm)} / 400`, `${fmt(l0cm / 400.0, 3)} cm`],
+      ["e<sub>tot</sub> = e<sub>0</sub> + e<sub>i</sub>", `${fmt(r.e0, 1)} + ${fmt(l0cm / 400.0, 3)}`, `${fmt(r.etot, 3)} cm`],
+      ["l<sub>0</sub>/h", `${kz(l0cm)} / ${kz(h)}`, kz(PF.round(lh, 4))],
+      ["e<sub>tot</sub>/h", `${fmt(r.etot, 3)} / ${kz(h)}`, fmt(x, 5)]);
+    const zae = `1 − (2,1 + 0,02 · ${kz(PF.round(lh, 4))}) · ${fmt(x, 5)}`;
+    const nen = `1 + ${kz(PF.round(lh, 4))}² · (0,9 + 6 · ${fmt(x, 5)}) · (0,8 + ${kz1(phi)})/1000 · (${fmt(fcd_pl, 3)}/20)<sup>0,6</sup>`;
+    Z.push(["H", "Abminderungsbeiwert Φ  (Gl. 14.11)"],
+      ["Zähler = 1 − (2,1 + 0,02·l<sub>0</sub>/h)·e<sub>tot</sub>/h", zae, fmt(r.zaehler, 4)],
+      ["Nenner = 1 + (l<sub>0</sub>/h)²·(0,9 + 6·e<sub>tot</sub>/h)·(0,8 + φ<sub>eff,b</sub>)/1000·(f<sub>cd,pl</sub>/20)<sup>0,6</sup>",
+        nen, fmt(r.nenner, 4)],
+      ["Φ = Zähler/Nenner", `${fmt(r.zaehler, 4)} / ${fmt(r.nenner, 4)}`,
+        `<b>${fmt(r.theta, 3)}</b>` + (r.theta_roh >= 0 ? "" : " (negativ → 0)")]);
+    Z.push(["H", "Maximale Tragfähigkeit"],
+      ["N<sub>Rd</sub> = b·h·f<sub>cd,pl</sub>·Φ  (Gl. 14.10)",
+        `${fmt(b / 100, 2)} · ${fmt(h / 100, 2)} · ${fmt(fcd_pl, 3)} · ${fmt(r.theta, 3)}`, `${fmt(r.N_Rd_MN, 4)} MN`],
+      ["<b>N<sub>Rd</sub></b> in kN", `${fmt(r.N_Rd_MN, 4)} · 1000`,
+        `<b style="color:#28a745;font-size:1.2em;">${fmt(r.N_Rd, 1)} kN</b>`],
+      ["Ausnutzung N<sub>Ed</sub>/N<sub>Rd</sub>", `${fmt(r.N_Ed, 1)} / ${fmt(r.N_Rd, 1)}`,
+        `<b>${fmt(r.ausn * 100, 1)} %</b>`]);
+    return AUS._karte(`<h3 style="margin-top:0;">${titel}</h3>${AUS._tabelle(Z)}${status}`);
+  }
+
+  function varianten_unbewehrt(text, l0_m, fck_std, phi_ef) {
+    if (phi_ef === undefined) phi_ef = 0.0;
+    const kopf = ["b×h [cm]", "Beton", "e<sub>0</sub> [cm]", "λ", "Φ", "N<sub>Ed</sub> [kN]",
+      "N<sub>Rd</sub> [kN]", "Ausnutzung", "Nachweis"];
+    const zeilen = [];
+    let anzahl = 0;
+    text.split(/\r\n|\r|\n/).forEach((roh, idx) => {
+      const nr = idx + 1;
+      const zeile = roh.trim();
+      if (!zeile || zeile.startsWith("#")) return;
+      anzahl += 1;
+      try {
+        const t = AUS._teile(zeile);
+        if ([3, 4, 5].indexOf(t.length) < 0) throw new NK.ValueError("erwartet: b h N_Ed [fck [e0]]");
+        const b = NK._zahl(t[0]), h = NK._zahl(t[1]), N = NK._zahl(t[2]);
+        const fck = t.length >= 4 ? NK._zahl(t[3]) : fck_std;
+        const e0 = t.length === 5 ? NK._zahl(t[4]) : 0.0;
+        const r = rechne_unbewehrt(b, h, l0_m, fck, e0, N, phi_ef);
+        zeilen.push([`${fmt(b, 0)}×${fmt(h, 0)}`, fck_klasse(fck), fmt(e0, 1), fmt(r.lam, 1),
+          fmt(r.theta, 3), fmt(N, 2), fmt(r.N_Rd, 2),
+          `${fmt(r.ausn * 100, 2)} %`, r.ok ? "✅ erfüllt" : "⚠️ nicht erfüllt"]);
+      } catch (ex) {
+        zeilen.push(`Zeile ${nr}: „${zeile}“ → ❌ ${AUS._fehlertext(ex)}`);
+      }
+    });
+    if (anzahl === 0) return AUS._box("gelb", "Keine Varianten eingegeben (Format je Zeile: b h N_Ed [fck [e0]]).");
+    return AUS._karte('<h3 style="margin-top:0;">📋 Varianten (unbewehrt)</h3>' +
+      AUS._html_tabelle(kopf, zeilen, { links: [0], status: 8 }), "#17a2b8");
+  }
+
+  G.UB = { FCK_MAX_UNBEW, LAM_LIM, ALPHA_CC, KC_PL, GAMMA_C, fck_klasse, rechne_unbewehrt, ausgabe_unbewehrt,
+    varianten_unbewehrt };
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+  <script>
+/* Kleine SVG-Hilfen: Linien, Flächen, Text mit Formelsatz ($N_{Ed}$), Achsen mit Datenkoordinaten.
+   Maße in px; Schriftgrößen und Linienstärken werden wie bei matplotlib in pt angegeben (1 pt = S/72 px). */
+(function (G) {
+  "use strict";
+
+  const S = 100;                 // px je Zoll
+  const PT = S / 72;             // px je pt
+  const SCHRIFT = "'STIX Two Text', STIXGeneral, 'Times New Roman', Times, serif";
+
+  function esc(t) {
+    return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function z(v) { return Number.isFinite(v) ? Math.round(v * 100) / 100 : 0; }
+
+  /* Formelsatz wie matplotlib-mathtext (vereinfacht): $…$ kursiv, _{…} tiefgestellt. */
+  function _kursiv(t) {
+    return esc(t).replace(/([A-Za-zλξ]+)/g, '<tspan font-style="italic">$1</tspan>');
+  }
+  function mathe(s, fs) {
+    const teile = String(s).split("$");
+    let out = "";
+    teile.forEach((p, i) => {
+      if (i % 2 === 0) { out += esc(p); return; }
+      let m = p.replace(/\\cdot\s*/g, "·").replace(/\\leq/g, "≤").replace(/\\lambda/g, "λ")
+        .replace(/\\Phi/g, "Φ").replace(/\\xi/g, "ξ").replace(/\{,\}/g, ",").replace(/\\ /g, " ");
+      let k = 0, buf = "";
+      const flush = () => { if (buf) { out += _kursiv(buf.replace(/-/g, "−")); buf = ""; } };
+      while (k < m.length) {
+        const c = m[k];
+        if (c === "_" || c === "^") {
+          flush();
+          let sub;
+          if (m[k + 1] === "{") { const j = m.indexOf("}", k); sub = m.slice(k + 2, j); k = j + 1; } else { sub = m[k + 1]; k += 2; }
+          const d = (c === "_" ? 0.22 : -0.38) * fs;
+          out += `<tspan dy="${z(d)}" font-size="${z(0.7 * fs)}">${_kursiv(sub.replace(/-/g, "−"))}</tspan><tspan dy="${z(-d)}">\u200a</tspan>`;
+          continue;
+        }
+        buf += c;
+        k += 1;
+      }
+      flush();
+    });
+    return out;
+  }
+
+  /* Ungefähre Textbreite (Serifenschrift) */
+  function breite(s, fs) {
+    const t = String(s).replace(/\$/g, "").replace(/\\[a-zA-Z]+/g, "x").replace(/[{}]/g, "");
+    let w = 0;
+    let unten = false;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (c === "_" || c === "^") { unten = true; continue; }
+      let f = /[mwMW]/.test(c) ? 0.78 : /[A-Z]/.test(c) ? 0.64 : /[il.,;:|' ]/.test(c) ? 0.27 : /[0-9]/.test(c) ? 0.5 : 0.46;
+      if (unten) { f *= 0.7; if (!/[A-Za-z0-9]/.test(t[i + 1] || "")) unten = false; }
+      w += f * fs;
+    }
+    return w;
+  }
+
+  class Bild {
+    constructor(w, h) { this.w = w; this.h = h; this.teile = []; }
+    add(s) { this.teile.push(s); }
+    linie(x1, y1, x2, y2, o) {
+      o = o || {};
+      this.add(`<line x1="${z(x1)}" y1="${z(y1)}" x2="${z(x2)}" y2="${z(y2)}" stroke="${o.farbe || "#222"}" stroke-width="${z((o.lw || 1) * PT)}"` +
+        (o.dash ? ` stroke-dasharray="${o.dash.map((v) => z(v * PT * (o.lw || 1))).join(" ")}"` : "") +
+        ` stroke-linecap="${o.cap || "butt"}"/>`);
+    }
+    zug(pkte, o) {
+      o = o || {};
+      this.add(`<polyline points="${pkte.map((p) => z(p[0]) + "," + z(p[1])).join(" ")}" fill="none" stroke="${o.farbe || "#222"}" stroke-width="${z((o.lw || 1) * PT)}"` +
+        (o.dash ? ` stroke-dasharray="${o.dash.map((v) => z(v * PT * (o.lw || 1))).join(" ")}"` : "") +
+        ` stroke-linejoin="round" stroke-linecap="${o.cap || "butt"}"/>`);
+    }
+    flaeche(pkte, o) {
+      o = o || {};
+      this.add(`<polygon points="${pkte.map((p) => z(p[0]) + "," + z(p[1])).join(" ")}" fill="${o.fill || "none"}"` +
+        (o.alpha !== undefined ? ` fill-opacity="${o.alpha}"` : "") +
+        (o.farbe ? ` stroke="${o.farbe}" stroke-width="${z((o.lw || 1) * PT)}" stroke-linejoin="round"` : "") + "/>");
+    }
+    kreis(x, y, r, o) {
+      o = o || {};
+      this.add(`<circle cx="${z(x)}" cy="${z(y)}" r="${z(r)}" fill="${o.fill || "none"}"` +
+        (o.farbe ? ` stroke="${o.farbe}" stroke-width="${z((o.lw || 1) * PT)}"` : "") + "/>");
+    }
+    rechteck(x, y, w, h, o) {
+      o = o || {};
+      this.add(`<rect x="${z(Math.min(x, x + w))}" y="${z(Math.min(y, y + h))}" width="${z(Math.abs(w))}" height="${z(Math.abs(h))}" fill="${o.fill || "none"}"` +
+        (o.alpha !== undefined ? ` fill-opacity="${o.alpha}"` : "") +
+        (o.farbe ? ` stroke="${o.farbe}" stroke-width="${z((o.lw || 1) * PT)}"` : "") +
+        (o.dash ? ` stroke-dasharray="${o.dash.join(" ")}"` : "") + (o.titel ? `><title>${esc(o.titel)}</title></rect>` : "/>"));
+    }
+    pfad(d, o) {
+      o = o || {};
+      this.add(`<path d="${d}" fill="${o.fill || "none"}" fill-rule="evenodd"` +
+        (o.farbe ? ` stroke="${o.farbe}" stroke-width="${z((o.lw || 1) * PT)}"` : "") + "/>");
+    }
+    /* Pfeil oder Maßlinie von p nach q (stil "<->" offen, "-|>" gefüllt am Ende) */
+    pfeil(p, q, o) {
+      o = o || {};
+      const farbe = o.farbe || "#222", lw = o.lw || 0.9, stil = o.stil || "<->", ms = o.ms || 6;
+      const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1;
+      const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+      const hl = 0.4 * ms * PT, hw = 0.2 * ms * PT;
+      if (stil === "-|>") {
+        const bx = q[0] - ux * hl, by = q[1] - uy * hl;
+        this.linie(p[0], p[1], bx, by, { farbe, lw });
+        this.flaeche([[q[0], q[1]], [bx + nx * hw, by + ny * hw], [bx - nx * hw, by - ny * hw]], { fill: farbe, farbe, lw });
+      } else {
+        this.linie(p[0], p[1], q[0], q[1], { farbe, lw });
+        for (const [e, s] of [[q, 1], [p, -1]]) {
+          const bx = e[0] - s * ux * hl, by = e[1] - s * uy * hl;
+          this.zug([[bx + nx * hw, by + ny * hw], [e[0], e[1]], [bx - nx * hw, by - ny * hw]], { farbe, lw });
+        }
+      }
+    }
+    /* Text: ha left|center|right, va top|center|bottom|baseline, rot 0|90 (gegen den Uhrzeigersinn) */
+    text(x, y, s, o) {
+      o = o || {};
+      const fs = (o.pt || 9) * PT;
+      const ls = o.ls || 1.2;
+      const zeilen = String(s).split("\n");
+      const H = fs + (zeilen.length - 1) * ls * fs;
+      const rot = o.rot || 0;
+      let ha = o.ha || "left", va = o.va || "baseline";
+      if (rot === 90) {                                     // gedrehter Text: Rollen von ha und va tauschen
+        const ha2 = { left: "top", center: "center", right: "bottom" }[ha];
+        const va2 = { center: "center", bottom: "left", top: "right", baseline: "left" }[va];
+        ha = va2; va = ha2;
+      }
+      const anker = { left: "start", center: "middle", right: "end" }[ha];
+      let y0;
+      if (va === "top") y0 = 0.8 * fs;
+      else if (va === "center") y0 = -H / 2 + 0.8 * fs;
+      else if (va === "bottom") y0 = -H + 0.8 * fs;
+      else y0 = 0;
+      const tr = rot === 90 ? ` transform="rotate(-90 ${z(x)} ${z(y)})"` : "";
+      let inhalt = "";
+      zeilen.forEach((t, i) => {
+        inhalt += `<tspan x="${z(x)}" y="${z(y + y0 + i * ls * fs)}">${mathe(t, fs)}</tspan>`;
+      });
+      let hg = "";
+      if (o.bg) {                                           // Kasten hinter dem Text (bbox)
+        const w = Math.max(...zeilen.map((t) => breite(t, fs))) + 2 * (o.pad || 2) * PT;
+        const hh = H + 0.25 * fs + 2 * (o.pad || 2) * PT;
+        const xl = anker === "middle" ? x - w / 2 : anker === "end" ? x - w : x - (o.pad || 2) * PT;
+        hg = `<rect x="${z(xl)}" y="${z(y + y0 - 0.8 * fs - (o.pad || 2) * PT)}" width="${z(w)}" height="${z(hh)}" fill="${o.bg}"${tr}/>`;
+      }
+      this.add(hg + `<text font-size="${z(fs)}" fill="${o.farbe || "#222"}" text-anchor="${anker}"` +
+        (o.fett ? ' font-weight="bold"' : "") + tr + `>${inhalt}</text>`);
+    }
+    svg(o) {
+      o = o || {};
+      const [pl, pt, pr, pb] = o.rand || [0, 0, 0, 0];      // Rand um die Zeichnung (wie bbox_inches="tight")
+      const vw = this.w + pl + pr, vh = this.h + pt + pb;
+      const w = o.breite ? ` width="${o.breite}"` : ` width="${z(vw)}" height="${z(vh)}"`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${z(-pl)} ${z(-pt)} ${z(vw)} ${z(vh)}"${w} font-family="${o.schrift || SCHRIFT}"` +
+        ` role="img"${o.titel ? ` aria-label="${esc(o.titel)}"` : ""} style="background:#fff;max-width:100%;height:auto;">` +
+        this.teile.join("") + "</svg>";
+    }
+  }
+
+  /* Achsen: Fläche [x0, y0, w, h] in px, Grenzen xlim / ylim in Datenkoordinaten (y nach oben). */
+  class Achse {
+    constructor(x0, y0, w, h) { this.x0 = x0; this.y0 = y0; this.w = w; this.h = h; this.xlim = [0, 1]; this.ylim = [0, 1]; }
+    X(x) { return this.x0 + (x - this.xlim[0]) / (this.xlim[1] - this.xlim[0]) * this.w; }
+    Y(y) { return this.y0 + this.h - (y - this.ylim[0]) / (this.ylim[1] - this.ylim[0]) * this.h; }
+    P(p) { return [this.X(p[0]), this.Y(p[1])]; }
+    /* Längen in Datenkoordinaten -> px */
+    sx(d) { return d / (this.xlim[1] - this.xlim[0]) * this.w; }
+    sy(d) { return d / (this.ylim[1] - this.ylim[0]) * this.h; }
+  }
+
+  /* Gleichmäßige Achsteilung wie matplotlib (Schritte 1; 2; 2,5; 5; 10) */
+  function teilung(a, b, nmax) {
+    const span = b - a;
+    if (!(span > 0)) return [a];
+    const roh = span / nmax;
+    const p = Math.pow(10, Math.floor(Math.log10(roh)));
+    let schritt = p * 10;
+    for (const f of [1, 2, 2.5, 5, 10]) { if (f * p >= roh - 1e-12) { schritt = f * p; break; } }
+    const out = [];
+    for (let v = Math.ceil(a / schritt - 1e-9) * schritt; v <= b + 1e-9 * span; v += schritt) out.push(Math.abs(v) < 1e-12 ? 0 : v);
+    return out;
+  }
+
+  /* Zahl mit Dezimalkomma und echtem Minuszeichen (wie K() in abbildungen.py) */
+  function K(v, d) {
+    if (d === undefined) d = 1;
+    let t = G.PyFmt.fixed(v, d);
+    if (parseFloat(t) === 0) t = t.replace(/^-/, "");
+    return t.replace(".", ",").replace("-", "−");
+  }
+
+  G.SVG = { S, PT, SCHRIFT, esc, mathe, breite, Bild, Achse, teilung, K };
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+  <script>
+/* Abbildungen als SVG: System mit Normalkraft, Momenten und Querschnitt; N–M-Interaktion.
+   Übertragung von abbildungen.py (matplotlib). */
+(function (G) {
+  "use strict";
+  const NK = G.NK;
+  const { Bild, Achse, teilung, K, PT, S } = G.SVG;
+
+  const BLAU = "#2A6BD1", ORANGE = "#D4571F", GRUEN = "#2E8B57", ROT = "#C0392B", TINTE = "#222222";
+  const GRAU = "#666666", GITTER = "#DDDDDD";
+  const BLASS_GRAU = "#E6E6E6";
+  const C_N = "#8E44AD", C_M0 = "#D9690A", C_M2 = "#2A6BD1";
+  const F_N = "#EADCF2", F_M0 = "#FBE0C8", F_M2 = "#D5E3F8";
+  const _FS = 7.5;
+  const MINUS = "−";
+
+  function linspace(a, b, n) {
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(n === 1 ? a : a + (b - a) * i / (n - 1));
+    return out;
+  }
+
+  // =========================================================================
+  // N–M-Kurve mit Lastpunkt
+  // =========================================================================
+  function _mrd_kurve(St, As) {
+    const pts = [];
+    const m0 = NK.m_rd(St, As, 0.0);
+    if (m0 !== null) pts.push([m0 / 1e6, 0.0]);
+    let x = 5.0;
+    while (x < 80000.0) {
+      const [N, M] = NK.querschnitt(St, As, x);
+      if (N > 0) pts.push([M / 1e6, N / 1e3]);
+      x *= 1.012;
+    }
+    pts.push([0.0, NK.n_zentrisch(St, As) / 1e3]);
+    return pts;
+  }
+
+  function fig_nm(E, kurve) {
+    const St = E.S, As = E.As_gew;
+    if (!kurve) kurve = _mrd_kurve(St, As);
+    const N0 = E.N0 / 1e3;
+    const med = linspace(0.0, N0 * 0.999, 90).map((N) => [N * NK.nennkruemmung(St, As, N * 1e3).e_tot / 1e3, N]);
+    const n_bieg = E.N_Rd_biegung / 1e3;
+    const m_bieg = (NK.m_rd(St, As, E.N_Rd_biegung) || 0.0) / 1e6;
+    const n_ed = E.N_Ed / 1e3, m_ed = E.Med_Ned / 1e6;
+    const ok = n_ed <= n_bieg * 1.0001;
+
+    const W = 6.2 * S, H = 4.6 * S;
+    const B = new Bild(W, H);
+    const ax = new Achse(62, 30, W - 80, 350);
+    const xmax = Math.max(Math.max(...kurve.map((p) => p[0])), m_ed) * 1.12;
+    ax.xlim = [0, xmax];
+    ax.ylim = [0, Math.max(N0, n_ed) * 1.08];
+    const fs = 9;
+    // Gitter und Teilung
+    const xt = teilung(0, ax.xlim[1], 8), yt = teilung(0, ax.ylim[1], 10);
+    for (const v of xt) {
+      B.linie(ax.X(v), ax.Y(0), ax.X(v), ax.Y(ax.ylim[1]), { farbe: GITTER, lw: 0.6 });
+      B.linie(ax.X(v), ax.Y(0), ax.X(v), ax.Y(0) + 3.5 * PT, { farbe: TINTE, lw: 0.8 });
+      B.text(ax.X(v), ax.Y(0) + 5 * PT, K(v, 0), { pt: fs, ha: "center", va: "top" });
+    }
+    for (const v of yt) {
+      B.linie(ax.X(0), ax.Y(v), ax.X(ax.xlim[1]), ax.Y(v), { farbe: GITTER, lw: 0.6 });
+      B.linie(ax.X(0) - 3.5 * PT, ax.Y(v), ax.X(0), ax.Y(v), { farbe: TINTE, lw: 0.8 });
+      B.text(ax.X(0) - 5 * PT, ax.Y(v), K(v, 0), { pt: fs, ha: "right", va: "center" });
+    }
+    B.linie(ax.X(0), ax.Y(0), ax.X(ax.xlim[1]), ax.Y(0), { farbe: GRAU, lw: 0.8 });
+    B.linie(ax.X(0), ax.Y(0), ax.X(0), ax.Y(ax.ylim[1]), { farbe: GRAU, lw: 0.8 });
+    // Kurven
+    B.flaeche(kurve.concat([[0, 0]]).map((p) => ax.P(p)), { fill: BLAU, alpha: 0.07 });
+    B.zug(kurve.map((p) => ax.P(p)), { farbe: BLAU, lw: 2.0 });
+    B.zug(med.filter((p) => p[0] <= ax.xlim[1] * 1.02).map((p) => ax.P(p)), { farbe: ORANGE, lw: 1.8, dash: [5, 1.6] });
+    const pb = ax.P([m_bieg, n_bieg]);
+    const r1 = 4.5 * PT;
+    B.flaeche([[pb[0], pb[1] - r1 * 1.25], [pb[0] + r1, pb[1]], [pb[0], pb[1] + r1 * 1.25], [pb[0] - r1, pb[1]]], { fill: "white", farbe: TINTE, lw: 1.6 });
+    const pe = ax.P([m_ed, n_ed]);
+    B.kreis(pe[0], pe[1], 4 * PT, { fill: ok ? GRUEN : ROT, farbe: "white", lw: 0.8 });
+    // Beschriftung
+    B.text(ax.X(0), ax.y0 - 8, "$N$–$M$-Interaktion der bewehrten Stütze", { pt: 9.5, ha: "left", va: "bottom" });
+    B.text(ax.x0 + ax.w / 2, ax.Y(0) + 22, "Biegemoment $M$ in kNm", { pt: fs, ha: "center", va: "top" });
+    B.text(18, ax.y0 + ax.h / 2, "Normalkraft $N$ in kN", { pt: fs, ha: "center", va: "center", rot: 90 });
+    // Legende unter dem Diagramm
+    const eintraege = [
+      ["linie", BLAU, "Querschnittswiderstand $M_{Rd}(N)$"],
+      ["strich", ORANGE, "Einwirkung $M_{Ed}(N) = N \\cdot e_{tot}$ (Nennkrümmung)"],
+      ["raute", TINTE, `$N_{Rd}$ aus Biegung = ${K(n_bieg, 1)} kN`],
+      ["punkt", ok ? GRUEN : ROT, `Lastpunkt $N_{Ed}$ = ${K(n_ed, 1)} kN, $M_{Ed}$ = ${K(m_ed, 1)} kNm`],
+    ];
+    let yl = ax.Y(0) + 48;
+    const xl = ax.x0 + ax.w / 2 - 150;
+    for (const [art, farbe, txt] of eintraege) {
+      if (art === "linie") B.linie(xl, yl, xl + 26, yl, { farbe, lw: 2.0 });
+      else if (art === "strich") B.linie(xl, yl, xl + 26, yl, { farbe, lw: 1.8, dash: [5, 1.6] });
+      else if (art === "raute") B.flaeche([[xl + 13, yl - 4.4], [xl + 16.5, yl], [xl + 13, yl + 4.4], [xl + 9.5, yl]], { fill: "white", farbe, lw: 1.6 });
+      else B.kreis(xl + 13, yl, 4 * PT, { fill: farbe, farbe: "white", lw: 0.8 });
+      B.text(xl + 34, yl, txt, { pt: 8, ha: "left", va: "center" });
+      yl += 15;
+    }
+    B.h = yl + 4;
+    return B.svg({ breite: "760", titel: "N-M-Interaktionsdiagramm" });
+  }
+
+  function erlaeuterung(E, kurve) {
+    const St = E.S, As = E.As_gew;
+    let i_max = 0;
+    for (let i = 1; i < kurve.length; i++) if (kurve[i][0] > kurve[i_max][0]) i_max = i;
+    const m_max = kurve[i_max][0], n_m_max = kurve[i_max][1];
+    const sig_s0 = Math.min(St.fyd, NK.ES * NK.EPS_C2);
+    const n0 = E.N0 / 1e3;
+    const m0 = NK.m_rd(St, As, 0.0);
+    const n_ed = E.N_Ed / 1e3, m_ed = E.Med_Ned / 1e6;
+    let bei_last;
+    if (E.Mrd_Ned !== null) {
+      const m_rd_ned = E.Mrd_Ned / 1e6;
+      bei_last = `N<sub>Ed</sub> = ${K(n_ed, 1)} kN: Der Querschnitt kann M<sub>Rd</sub> = ` +
+        `<b>${K(m_rd_ned, 1)} kNm</b> aufnehmen. Die Einwirkung ist M<sub>Ed</sub> = ${K(m_ed, 1)} kNm ` +
+        `(Ausnutzung ${K(100 * m_ed / m_rd_ned, 0)} %).`;
+    } else {
+      bei_last = `N<sub>Ed</sub> = ${K(n_ed, 1)} kN liegt über der zentrischen ` +
+        "Tragfähigkeit N<sub>0</sub>. Dafür gibt es kein M<sub>Rd</sub>, der Querschnitt reicht nicht.";
+    }
+    const masse = St.kreis ? `Kreis D = ${K(St.h / 10, 0)} cm` : `Maße ${K(St.b / 10, 0)} × ${K(St.h / 10, 0)} cm`;
+    return `
+<div style="font-size:0.93em;line-height:1.5;">
+<p><b>Blaue Kurve: Querschnittswiderstand M<sub>Rd</sub>(N)</b><br>
+Sie zeigt das <b>größte Biegemoment, das der Querschnitt bei einer bestimmten Normalkraft N noch aufnehmen kann</b>.
+Sie hängt nur vom Querschnitt ab, nicht von der Stützenlänge: ${masse},
+Beton mit f<sub>cd</sub> = ${K(St.fcd, 2)} N/mm², Bewehrung ${E.n_st} Ø ${E.d_l}
+(A<sub>s</sub> = ${K(As / 100, 2)} cm², f<sub>yd</sub> = ${K(St.fyd, 1)} N/mm², Achsabstand d<sub>1</sub> = ${K(St.d1, 0)} mm).</p>
+
+<p><b>So entsteht ein Punkt der Kurve:</b></p>
+<ol style="margin-top:0;">
+<li>Man wählt eine Höhe x der Druckzone (Abstand der Nulllinie vom gedrückten Rand).</li>
+<li>Daraus folgt die Dehnung über den Querschnitt: am gedrückten Rand 3,5 ‰ (Bruchstauchung des Betons),
+nach innen nimmt sie linear bis zur Nulllinie auf 0 ab. Bei x &gt; h dreht sich die Dehnungsebene um einen Punkt
+mit 2 ‰ bei 3/7 · h.</li>
+<li>Aus den Dehnungen folgen die Spannungen: Beton nach dem Parabel-Rechteck-Diagramm (höchstens f<sub>cd</sub>),
+Stahl elastisch-plastisch (höchstens f<sub>yd</sub>).</li>
+<li>Spannung × Fläche ergibt die Kräfte. Alle Kräfte zusammen sind <b>N</b>. Alle Kräfte mal ihr Hebelarm zur
+Querschnittsmitte zusammen sind <b>M<sub>Rd</sub></b>.</li>
+</ol>
+<p>Dann wählt man ein anderes x und erhält den nächsten Punkt. Alle Punkte zusammen sind die Kurve.</p>
+
+<p><b>Besondere Punkte der Kurve:</b></p>
+<ul style="margin-top:0;">
+<li><b>Oben (M = 0):</b> zentrischer Druck, N<sub>0</sub> = A<sub>c</sub> · f<sub>cd</sub> + A<sub>s</sub> · σ<sub>s</sub>
+= <b>${K(n0, 1)} kN</b> (Stahl bei 2 ‰, σ<sub>s</sub> = ${K(sig_s0, 0)} N/mm²).</li>
+<li><b>Unten (N = 0):</b> reine Biegung, M<sub>Rd</sub> = <b>${K((m0 || 0) / 1e6, 1)} kNm</b>.</li>
+<li><b>Ganz rechts:</b> das größte Moment, M<sub>Rd,max</sub> = <b>${K(m_max, 1)} kNm</b> bei N ≈ ${K(n_m_max, 0)} kN.
+Das ist etwa der Balance-Punkt, bei dem Beton und Stahl gleichzeitig ihre Grenze erreichen.</li>
+</ul>
+
+<p><b>Bei deiner Last:</b> ${bei_last}</p>
+
+<p><b>Orange Kurve: Einwirkung M<sub>Ed</sub>(N) = N · e<sub>tot</sub></b><br>
+Sie zeigt das Moment, das bei der jeweiligen Normalkraft wirklich entsteht (Nennkrümmungsverfahren, mit Imperfektion und
+Verformung II. Ordnung). Sie hängt auch von der Stützenlänge ab. Wo sie die blaue Kurve schneidet, liegt N<sub>Rd</sub>.
+Ein Knick oder Sprung entsteht dort, wo die Theorie II. Ordnung nötig wird (λ &gt; λ<sub>lim</sub>).</p>
+
+<p><b>Merksatz:</b> Der Lastpunkt muss <b>innerhalb der blauen Kurve</b> liegen, dann gilt M<sub>Ed</sub> ≤ M<sub>Rd</sub> und
+der Nachweis ist erfüllt.</p>
+</div>
+`;
+  }
+
+  // =========================================================================
+  // Zeichnung: System, Normalkraft, Momente, Querschnitt
+  // =========================================================================
+  function _daten_bew(E) {
+    const St = E.S, k = E.kru;
+    const stab = (E.n_st && E.d_l) ? { n: E.n_st, d: E.d_l, bue: E.d_bue, d1: St.d1 } : null;
+    const hinweis = k.theorie2 ? "" : "Theorie II. Ordnung nicht nötig ($\\lambda \\leq \\lambda_{lim}$)";
+    const system = St.system || 2;
+    return { b: St.b, h: St.h, l0: St.l0, N: E.N_Ed / 1e3, e0: St.e0, e_i: k.e_i, e_fuss: k.e_fuss, e_kopf: k.e_kopf,
+      e2: k.e2, xi: k.xi_krit, stab, hinweis, kreis: St.kreis, system, L: St.l0 / NK.EULER[system].beta };
+  }
+
+  function _daten_unb(r) {
+    const e_i = r.l0 * 1000.0 / 400.0;
+    const system = r.system || 2;
+    return { b: r.b * 10.0, h: r.h * 10.0, l0: r.l0 * 1000.0, N: r.N_Ed, e0: r.e0 * 10.0, e_i,
+      e_fuss: r.e0 * 10.0 + e_i, e_kopf: r.e0 * 10.0 + e_i, e2: 0.0, xi: 1.0, stab: null,
+      hinweis: "Theorie II. Ordnung: im Beiwert $\\Phi$ erfasst",
+      system, L: r.l0 * 1000.0 / NK.EULER[system].beta };
+  }
+
+  function _krit_xi(d) {
+    const xk = d.xi;
+    return (d.e2 > 1e-9 && 0.02 < xk && xk < 0.98) ? xk : null;
+  }
+
+  function _krit_linie(B, ax, d, x0, x1) {
+    const xk = _krit_xi(d);
+    if (xk !== null) {
+      const y = xk * d.L / 1000.0;
+      B.linie(ax.X(x0), ax.Y(y), ax.X(x1), ax.Y(y), { farbe: TINTE, lw: 0.9, dash: [5, 3] });
+    }
+  }
+
+  function _einspannung(B, ax, y, u, oben) {
+    const s = oben ? 1.0 : -1.0;
+    B.linie(ax.X(-0.9 * u), ax.Y(y), ax.X(0.9 * u), ax.Y(y), { lw: 1.6 });
+    for (const xh of linspace(-0.7 * u, 0.9 * u, 6)) {
+      B.linie(ax.X(xh), ax.Y(y), ax.X(xh - 0.3 * u), ax.Y(y + s * 0.35 * u), { lw: 0.7 });
+    }
+  }
+
+  function _system(B, ax, d, ymin, ymax, w, h) {
+    const system = d.system || 2;
+    const L = d.L / 1000.0;
+    const u = 0.1 * L;
+    const e0 = d.e0;
+    ax.ylim = [ymin, ymax];
+    const xr = (ymax - ymin) * w / h;
+    const xc = -0.45 * u;
+    ax.xlim = [xc - xr / 2.0, xc + xr / 2.0];
+    const P = (x, y) => [ax.X(x), ax.Y(y)];
+    B.linie(...P(0, 0), ...P(0, L), { lw: 3.2 });
+    if (system === 2) {
+      B.flaeche([P(0, 0), P(-0.45 * u, -0.8 * u), P(0.45 * u, -0.8 * u)], { fill: "white", farbe: TINTE, lw: 1.1 });
+      B.linie(...P(-0.9 * u, -0.8 * u), ...P(0.9 * u, -0.8 * u), { lw: 1.1 });
+      for (const xh of linspace(-0.7 * u, 0.9 * u, 6)) B.linie(...P(xh, -0.8 * u), ...P(xh - 0.3 * u, -1.15 * u), { lw: 0.7 });
+      B.kreis(...P(0, 0), ax.sx(0.14 * u), { fill: "white", farbe: TINTE, lw: 1.0 });
+    } else {
+      _einspannung(B, ax, 0.0, u);
+    }
+    if (system === 2 || system === 3) {
+      B.flaeche([P(0.14 * u, L), P(0.95 * u, L + 0.45 * u), P(0.95 * u, L - 0.45 * u)], { fill: "white", farbe: TINTE, lw: 1.1 });
+      B.linie(...P(1.25 * u, L - 0.8 * u), ...P(1.25 * u, L + 0.8 * u), { lw: 1.3 });
+      B.kreis(...P(0, L), ax.sx(0.14 * u), { fill: "white", farbe: TINTE, lw: 1.0 });
+    } else if (system === 4) {
+      B.rechteck(ax.X(0), ax.Y(L - 0.25 * u), ax.sx(1.25 * u), -ax.sy(0.5 * u), { fill: GRAU, farbe: TINTE, lw: 1.0 });
+      B.linie(...P(1.25 * u, L - 0.8 * u), ...P(1.25 * u, L + 0.8 * u), { lw: 1.6 });
+      for (const yh of linspace(L - 0.7 * u, L + 0.8 * u, 6)) B.linie(...P(1.25 * u, yh), ...P(1.6 * u, yh - 0.3 * u), { lw: 0.7 });
+    }
+    // Last mit Ausmitte
+    const xn = e0 > 0 ? -1.5 * u : 0.0;
+    B.linie(...P(Math.min(xn, 0.0) - 0.35 * u, L + 0.2 * u), ...P(0.35 * u, L + 0.2 * u), { lw: 2.2 });
+    B.pfeil(P(xn, L + 2.4 * u), P(xn, L + 0.26 * u), { farbe: C_N, lw: 1.6, stil: "-|>", ms: 9 });
+    B.text(...P(xn, L + 2.55 * u), `$N_{Ed}$ = ${K(d.N, 1)} kN`, { farbe: C_N, ha: "center", va: "bottom", pt: _FS + 0.5 });
+    if (e0 > 0) {
+      B.linie(...P(0, L + 0.3 * u), ...P(0, L + 1.4 * u), { farbe: GRAU, lw: 0.8, dash: [4, 2] });
+      B.pfeil(P(xn, L + 1.15 * u), P(0, L + 1.15 * u));
+      B.text(...P(0.2 * u, L + 1.15 * u), `$e_0$ = ${K(e0, 0)} mm`, { ha: "left", va: "center", pt: _FS });
+    }
+    // Knicklänge
+    const xl = -2.5 * u;
+    _krit_linie(B, ax, d, xl + 0.3 * u, ax.xlim[1]);
+    const xk = _krit_xi(d);
+    if (xk !== null) {
+      const yk = xk * L, xm = 1.45 * u;
+      B.linie(...P(0.2 * u, 0.0), ...P(xm + 0.2 * u, 0.0), { farbe: GRAU, lw: 0.6 });
+      B.pfeil(P(xm, 0.0), P(xm, yk));
+      for (const y of [0.0, yk]) B.linie(...P(xm - 0.15 * u, y), ...P(xm + 0.15 * u, y), { lw: 0.8 });
+      B.text(...P(xm + 0.35 * u, yk / 2.0), `$x$ = ${K(yk, 2)} m`, { rot: 90, ha: "center", va: "center", pt: _FS + 0.5 });
+    }
+    B.pfeil(P(xl, 0), P(xl, L));
+    for (const y of [0.0, L]) B.linie(...P(xl - 0.15 * u, y), ...P(xl + 0.15 * u, y), { lw: 0.8 });
+    const sy = NK.EULER[system];
+    let unter;
+    if (system === 2) {
+      B.text(...P(xl - 0.35 * u, L / 2.0), `$l_0$ = ${K(L, 2)} m`, { rot: 90, ha: "center", va: "center", pt: _FS + 0.5 });
+      unter = "Eulerfall 2\nbeidseitig gelenkig gelagert";
+    } else {
+      B.text(...P(xl - 0.35 * u, L / 2.0), `$l$ = ${K(L, 2)} m`, { rot: 90, ha: "center", va: "center", pt: _FS + 0.5 });
+      unter = `Eulerfall ${system}, ${sy.lager}\n$l_0$ = ${K(sy.beta, 1)}$\\cdot l$ = ${K(d.l0 / 1000.0, 2)} m`;
+    }
+    B.text(...P(xc, -1.5 * u), unter, { ha: "center", va: "top", pt: _FS, ls: 1.3 });
+    B.text(...P(xc, -3.1 * u), `Imperfektion\n$e_i$ = $l_0$/400 = ${K(d.e_i, 2)} mm`, { ha: "center", va: "top", pt: _FS, farbe: GRAU, ls: 1.3 });
+  }
+
+  function _nlinie(B, ax, d, ymin, ymax) {
+    const L = d.L / 1000.0;
+    ax.ylim = [ymin, ymax];
+    ax.xlim = [-0.12, 1.0];
+    B.rechteck(ax.X(0), ax.Y(0), ax.sx(0.78), -ax.sy(L), { fill: F_N, farbe: C_N, lw: 1.2 });
+    _krit_linie(B, ax, d, 0.0, 0.78);
+    B.linie(ax.X(0), ax.Y(0), ax.X(0), ax.Y(L), { lw: 3.2 });
+    B.text(ax.X(0.39), ax.Y(L / 2.0), `$N_{Ed}$\n${MINUS}${K(d.N, 1)} kN`, { ha: "center", va: "center", pt: _FS + 0.5, ls: 1.4, farbe: C_N, bg: F_N, pad: 2 });
+    B.text(ax.X(0.39), ax.Y(L * 0.12), "Druck", { ha: "center", va: "center", pt: _FS, farbe: GRAU });
+  }
+
+  function _mlinie(B, ax, d, ymin, ymax) {
+    const system = d.system || 2;
+    const L = d.L / 1000.0;
+    const N = d.N, e2 = d.e2, xik = d.xi, ef = d.e_fuss, ek = d.e_kopf;
+    const ys = linspace(0.0, L, 161);
+    const xis = ys.map((y) => y / L);
+    const m0 = xis.map((x) => N * (ef + (ek - ef) * x) / 1e3);
+    const m2 = xis.map((x) => N * e2 * (system === 2 ? Math.sin(Math.PI * x) : NK.m2_form(system, x)) / 1e3);
+    const mt = m0.map((v, i) => v + m2[i]);
+    const xm = Math.max(...mt.map(Math.abs)) || 1.0;
+    const xneg = Math.min(Math.min(...mt), Math.min(...m0), 0.0);
+    ax.ylim = [ymin, ymax];
+    ax.xlim = [Math.min(-0.06 * xm, 1.25 * xneg), 2.3 * xm];
+    const P = (x, y) => [ax.X(x), ax.Y(y)];
+    B.flaeche(ys.map((y, i) => P(m0[i], y)).concat([P(0, L), P(0, 0)]), { fill: F_M0 });
+    if (e2 > 1e-9) B.flaeche(ys.map((y, i) => P(mt[i], y)).concat(ys.slice().reverse().map((y, i) => P(m0[ys.length - 1 - i], y))), { fill: F_M2 });
+    B.zug(ys.map((y, i) => P(m0[i], y)), { farbe: C_M0, lw: 1.4 });
+    B.zug(ys.map((y, i) => P(mt[i], y)), { farbe: e2 > 1e-9 ? TINTE : C_M0, lw: 2.0 });
+    B.linie(...P(0, 0), ...P(0, L), { lw: 3.2 });
+    for (const y of [0.0, L]) B.linie(...P(0, y), ...P(1.3 * xm, y), { farbe: GITTER, lw: 0.6, dash: [1, 1.65] });
+
+    function werte(x) {
+      let a = N * (ef + (ek - ef) * x) / 1e3;
+      if ((system === 3 || system === 4) && x === 0.0) a -= N * 2.0 * d.e_i / 1e3;
+      let b = N * e2 * (system === 2 ? Math.sin(Math.PI * x) : NK.m2_form(system, x)) / 1e3;
+      if ((system === 3 || system === 4) && x === 1.0) b = 0.0;
+      return [a, b];
+    }
+    const xk = _krit_xi(d);
+    if (xk !== null) {
+      const [a, b] = werte(xk);
+      _krit_linie(B, ax, d, 0.0, a + b);
+    }
+    function marke(x, text, farbe) {
+      farbe = farbe || TINTE;
+      const [a, b] = werte(x);
+      if (a + b >= ax.xlim[0] && a + b <= ax.xlim[1]) B.kreis(...P(a + b, x * L), 1.75 * PT, { fill: farbe });   // außerhalb: abgeschnitten wie bei matplotlib
+      const x_linie = N * (ef + (ek - ef) * x) / 1e3;
+      B.text(...P(Math.max(a + b, 0.0, x_linie) + 0.07 * xm, x * L), text, { ha: "left", va: "center", pt: _FS, ls: 1.35, farbe });
+    }
+    function nur_m0(x) {
+      if ((system === 3 || system === 4) && x === 0.0) {
+        const [a, b] = werte(x);
+        if (e2 > 1e-9) return `$|M_{01} - 0{,}5 M_2 - 2 N e_i|$\n= ${K(Math.abs(a + b), 2)} kNm`;
+        return `$|M_{01} - 2 N e_i|$ = ${K(Math.abs(a), 2)} kNm`;
+      }
+      if ((system === 3 || system === 4) && x === 1.0) return `$M_{02}$ = ${K(werte(x)[0], 2)} kNm`;
+      return `$M_{0Ed}$ = ${K(werte(x)[0], 2)} kNm`;
+    }
+    function mit_m2(x) {
+      const [a, b] = werte(x);
+      if ((system === 3 || system === 4) && (x === 0.0 || x === 1.0)) return nur_m0(x);
+      const zeichen = b >= 0 ? "+" : MINUS;
+      return `$M_{Ed}$ = ${K(a + b, 2)} kNm\n($M_{0Ed}$ ${K(a, 2)} ${zeichen} $M_2$ ${K(Math.abs(b), 2)})`;
+    }
+    if (e2 > 1e-9) {
+      if (xik >= 0.88) marke(xik >= 0.999 ? 1.0 : xik, mit_m2(xik >= 0.999 ? 1.0 : xik));
+      else marke(1.0, nur_m0(1.0), C_M0);
+      if (0.12 < xik && xik < 0.88) marke(xik, mit_m2(xik));
+      if (xik <= 0.12) marke(xik <= 0.001 ? 0.0 : xik, mit_m2(xik <= 0.001 ? 0.0 : xik));
+      else marke(0.0, nur_m0(0.0), C_M0);
+    } else if (Math.abs(ek - ef) < 1e-9) {
+      const a = werte(0.5)[0];
+      B.kreis(...P(a, L / 2.0), 1.75 * PT, { fill: C_M0 });
+      B.text(...P(a + 0.07 * xm, L / 2.0), `$M_{0Ed}$ = ${K(a, 2)} kNm\n(über die Höhe konstant)`, { ha: "left", va: "center", pt: _FS, ls: 1.35, farbe: C_M0 });
+    } else {
+      marke(1.0, nur_m0(1.0), C_M0);
+      marke(0.0, nur_m0(0.0), C_M0);
+    }
+    if (d.hinweis && e2 <= 1e-9) {
+      B.text(ax.x0, ax.y0 + ax.h * (1 - 0.085), d.hinweis, { ha: "left", va: "bottom", pt: _FS - 0.5, farbe: GRAU });
+    }
+    // Legende unten links
+    const eintraege = [["fl", F_M0, C_M0, "$M_{0Ed}$: Theorie I. Ordnung, mit $e_i$"]];
+    if (e2 > 1e-9) {
+      eintraege.push(["fl", F_M2, C_M2, "$M_2$: Theorie II. Ordnung"]);
+      eintraege.push(["fl", "white", TINTE, "$M_{Ed}$ = $M_{0Ed}$ + $M_2$"]);
+      if (xk !== null) eintraege.push(["li", null, TINTE, `Maßgebender Schnitt: $x$ = ${K(xk * L, 2)} m vom Fuß ($\\xi$ = ${K(xk, 2)})`]);
+    }
+    const fs = (_FS - 0.5) * PT;
+    const zeile = fs * 1.35;
+    let y = ax.y0 + ax.h + 0.01 * ax.h - 0.2 * fs * 2 - (eintraege.length - 1) * zeile - fs * 0.5;
+    const x0 = ax.x0 - 0.02 * ax.w + 0.2 * fs * 2;
+    for (const [art, fill, farbe, txt] of eintraege) {
+      if (art === "fl") B.rechteck(x0, y - 0.4 * fs, 1.2 * fs, 0.8 * fs, { fill, farbe, lw: art === "fl" && fill === "white" ? 1.2 : 1.0 });
+      else B.linie(x0, y, x0 + 1.2 * fs, y, { farbe, lw: 0.9, dash: [5, 3] });
+      B.text(x0 + 1.2 * fs + 0.8 * fs, y, txt, { ha: "left", va: "center", pt: _FS - 0.5 });
+      y += zeile;
+    }
+  }
+
+  function _fenster(ax, xmin, xmax, ymin, ymax) {
+    const cx = (xmin + xmax) / 2.0, cy = (ymin + ymax) / 2.0;
+    let bx = xmax - xmin, by = ymax - ymin;
+    if (bx / by > ax.w / ax.h) by = bx * ax.h / ax.w;
+    else bx = by * ax.w / ax.h;
+    ax.xlim = [cx - bx / 2.0, cx + bx / 2.0];
+    ax.ylim = [cy - by / 2.0, cy + by / 2.0];
+  }
+
+  function _querschnitt_kreis(B, ax, d) {
+    const D = d.h, r = D / 2.0;
+    const e0 = d.e0, stab = d.stab;
+    _fenster(ax, -0.14 * D, 1.42 * D, -0.66 * D, 1.32 * D);
+    const P = (x, y) => [ax.X(x), ax.Y(y)];
+    B.kreis(...P(r, r), ax.sx(r), { fill: BLASS_GRAU, farbe: TINTE, lw: 1.4 });
+    if (stab) {
+      const { n, d: dl, bue, d1 } = stab;
+      const c = Math.max(d1 - dl / 2.0 - bue, 0.0);
+      B.kreis(...P(r, r), ax.sx(r - c - bue / 2.0), { farbe: "#6A6A6A", lw: Math.max(bue / D * 60, 1.0) });
+      const r_s = r - d1;
+      for (let j = 0; j < n; j++) {
+        const t = Math.PI / n + 2.0 * Math.PI * j / n;
+        B.kreis(...P(r - r_s * Math.cos(t), r + r_s * Math.sin(t)), ax.sx(dl / 2.0), { fill: TINTE, farbe: "white", lw: 0.5 });
+      }
+    }
+    B.linie(...P(r - 0.05 * D, r), ...P(r + 0.05 * D, r), { lw: 0.8 });
+    B.linie(...P(r, r - 0.05 * D), ...P(r, r + 0.05 * D), { lw: 0.8 });
+    B.text(...P(r + 0.07 * D, r - 0.01 * D), "SP", { ha: "left", va: "center", pt: _FS - 0.5, farbe: GRAU });
+    const px = r - e0;
+    B.kreis(...P(px, r), 2.5 * PT, { fill: C_N });
+    B.text(...P(px, r + 0.08 * D), "$N_{Ed}$", { farbe: C_N, ha: "center", va: "bottom", pt: _FS });
+    if (e0 > 0) {
+      B.pfeil(P(px, r - 0.1 * D), P(r, r - 0.1 * D), { lw: 0.8, ms: 5 });
+      B.text(...P((px + r) / 2.0, r - 0.14 * D), "$e_0$", { ha: "center", va: "top", pt: _FS });
+    }
+    const yd = -0.17 * D;
+    for (const x of [0.0, D]) B.linie(...P(x, r - 0.02 * D), ...P(x, yd - 0.03 * D), { lw: 0.6 });
+    B.pfeil(P(0, yd), P(D, yd));
+    B.text(...P(r, yd - 0.04 * D), `D = ${K(D / 10, 0)} cm`, { ha: "center", va: "top", pt: _FS });
+    let text;
+    if (stab) {
+      const c = Math.max(stab.d1 - stab.d / 2.0 - stab.bue, 0.0);
+      text = `${stab.n} Ø${stab.d} auf dem Umfang, Bügel Ø${K(stab.bue, 0)}\n$c_{nom}$ = ${K(c, 0)} mm, $d_1$ = ${K(stab.d1, 0)} mm`;
+    } else {
+      text = "unbewehrt";
+    }
+    B.text(...P(r, -0.46 * D), text, { ha: "center", va: "top", pt: _FS + 0.5, ls: 1.35 });
+  }
+
+  function _querschnitt(B, ax, d) {
+    if (d.kreis) return _querschnitt_kreis(B, ax, d);
+    const Hh = d.h, Bb = d.b, e0 = d.e0, stab = d.stab;
+    _fenster(ax, -0.14 * Hh, 1.42 * Hh, -0.66 * Bb, 1.32 * Bb);
+    const P = (x, y) => [ax.X(x), ax.Y(y)];
+    B.rechteck(ax.X(0), ax.Y(0), ax.sx(Hh), -ax.sy(Bb), { fill: BLASS_GRAU, farbe: TINTE, lw: 1.4 });
+    if (stab) {
+      const { n, d: dl, bue, d1 } = stab;
+      const c = Math.max(d1 - dl / 2.0 - bue, 0.0);
+      const ci = c + bue;
+      const ring = (pk) => "M" + pk.map((p) => P(...p).map((v) => v.toFixed(2)).join(",")).join("L") + "Z";
+      B.pfad(ring([[c, c], [Hh - c, c], [Hh - c, Bb - c], [c, Bb - c]]) + ring([[ci, ci], [ci, Bb - ci], [Hh - ci, Bb - ci], [Hh - ci, ci]]), { fill: "#6A6A6A" });
+      const ns = Math.max(Math.floor(n / 2), 1);
+      const ysl = ns > 1 ? linspace(d1, Bb - d1, ns) : [Bb / 2.0];
+      for (const x of [d1, Hh - d1]) for (const y of ysl) B.kreis(...P(x, y), ax.sx(dl / 2.0), { fill: TINTE, farbe: "white", lw: 0.5 });
+    }
+    const xs = Hh / 2.0, ym = Bb / 2.0;
+    B.linie(...P(xs - 0.05 * Hh, ym), ...P(xs + 0.05 * Hh, ym), { lw: 0.8 });
+    B.linie(...P(xs, ym - 0.05 * Bb), ...P(xs, ym + 0.05 * Bb), { lw: 0.8 });
+    B.text(...P(xs + 0.07 * Hh, ym - 0.01 * Bb), "SP", { ha: "left", va: "center", pt: _FS - 0.5, farbe: GRAU });
+    const px = xs - e0;
+    B.kreis(...P(px, ym), 2.5 * PT, { fill: C_N });
+    B.text(...P(px, ym + 0.08 * Bb), "$N_{Ed}$", { farbe: C_N, ha: "center", va: "bottom", pt: _FS });
+    if (e0 > 0) {
+      B.pfeil(P(px, ym - 0.1 * Bb), P(xs, ym - 0.1 * Bb), { lw: 0.8, ms: 5 });
+      B.text(...P((px + xs) / 2.0, ym - 0.14 * Bb), "$e_0$", { ha: "center", va: "top", pt: _FS });
+    }
+    const yd = -0.17 * Bb;
+    for (const x of [0.0, Hh]) B.linie(...P(x, -0.02 * Bb), ...P(x, yd - 0.03 * Bb), { lw: 0.6 });
+    B.pfeil(P(0, yd), P(Hh, yd));
+    B.text(...P(xs, yd - 0.04 * Bb), `h = ${K(Hh / 10, 0)} cm`, { ha: "center", va: "top", pt: _FS });
+    const xd = Hh + 0.17 * Hh;
+    for (const y of [0.0, Bb]) B.linie(...P(Hh + 0.02 * Hh, y), ...P(xd + 0.03 * Hh, y), { lw: 0.6 });
+    B.pfeil(P(xd, 0), P(xd, Bb));
+    B.text(...P(xd + 0.06 * Hh, Bb / 2.0), `b = ${K(Bb / 10, 0)} cm`, { rot: 90, ha: "left", va: "center", pt: _FS });
+    let text;
+    if (stab) {
+      const yo = Bb + 0.14 * Bb;
+      for (const x of [0.0, stab.d1]) B.linie(...P(x, Bb + 0.02 * Bb), ...P(x, yo + 0.03 * Bb), { lw: 0.6 });
+      B.pfeil(P(0, yo), P(stab.d1, yo), { lw: 0.8, ms: 5 });
+      B.text(...P(stab.d1 + 0.04 * Hh, yo + 0.02 * Bb), `$d_1$ = ${K(stab.d1, 0)} mm`, { ha: "left", va: "bottom", pt: _FS });
+      const c = Math.max(stab.d1 - stab.d / 2.0 - stab.bue, 0.0);
+      text = `${stab.n} Ø${stab.d}, Bügel Ø${K(stab.bue, 0)}\n$c_{nom}$ = ${K(c, 0)} mm`;
+    } else {
+      text = "unbewehrt";
+    }
+    B.text(...P(xs, -0.46 * Bb), text, { ha: "center", va: "top", pt: _FS + 0.5, ls: 1.35 });
+  }
+
+  function _fig_system(d) {
+    const L = d.L / 1000.0;
+    const u = 0.1 * L;
+    const ymin = -4.5 * u, ymax = L + 3.3 * u;
+    const W = [1.35, 0.95, 2.5, 2.1];
+    const gap = 0.1, links = 0.06, unten = 0.1, oben = 0.42, H = 3.45;
+    const fw = links + W.reduce((a, b) => a + b, 0) + gap * (W.length - 1) + 0.04;
+    const fh = unten + H + oben;
+    const B = new Bild(fw * S, fh * S);
+    const titel = ["System", "Normalkraft", "Biegemoment", "Querschnitt (Draufsicht)"];
+    let x = links;
+    const achsen = [];
+    for (const b of W) { achsen.push(new Achse(x * S, oben * S, b * S, H * S)); x += b + gap; }
+    _system(B, achsen[0], d, ymin, ymax, W[0], H);
+    _nlinie(B, achsen[1], d, ymin, ymax);
+    _mlinie(B, achsen[2], d, ymin, ymax);
+    _querschnitt(B, achsen[3], d);
+    x = links;
+    W.forEach((b, i) => {
+      B.text((x + b / 2.0) * S, (fh - (unten + H + 0.14)) * S, titel[i], { ha: "center", va: "bottom", pt: 9.5, fett: true });
+      x += b + gap;
+    });
+    // Rand links/rechts so groß, dass lange Beschriftungen unter dem System ganz sichtbar sind
+    const sysTexte = [`Eulerfall ${d.system}, ${NK.EULER[d.system].lager}`, `Imperfektion`, `e_i = l_0/400 = ${K(d.e_i, 2)} mm`];
+    const halb = Math.max(...sysTexte.map((t) => G.SVG.breite(t, _FS * PT))) / 2;
+    const mitte = achsen[0].X(-0.45 * 0.1 * L);
+    const randL = Math.max(0, Math.ceil(halb - mitte + 6));
+    return B.svg({ breite: String(Math.round(900 * (B.w + randL) / B.w)), titel: "System, Schnittgrößen und Querschnitt", rand: [randL, 0, 0, 0] });
+  }
+
+  function fig_system(E) { return _fig_system(_daten_bew(E)); }
+  function fig_system_unbew(r) { return _fig_system(_daten_unb(r)); }
+
+  G.ABB = { fig_nm, erlaeuterung, _mrd_kurve, fig_system, fig_system_unbew, BLAU, ORANGE, GRUEN, ROT, TINTE, GRAU, GITTER };
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+  <script>
+/* Vergleich bewehrte ↔ unbewehrte Stütze: Rechnung, Tabellen und Diagramme. Übertragung von vergleich.py
+   und den Diagrammteilen von pdf_export.py. */
+(function (G) {
+  "use strict";
+  const PF = G.PyFmt, NK = G.NK, UB = G.UB, AUS = G.AUS;
+  const { Bild, teilung, K, PT, S, esc } = G.SVG;
+
+  const FARBE_UNB = "#6c8ebf";
+  const FARBE_BEW = "#c0392b";
+  const SANS = "'Source Sans 3', 'Source Sans Pro', 'Segoe UI', Arial, sans-serif";
+
+  function n_rd_bewehrt(b, h, l0, fck, e0, phi, c, bue, d_l, n_st, d1, c_kr, system) {
+    const St = NK.Stuetze({ b: b * 10, h: h * 10, l0: l0 * 1000, fck: fck, d1: d1 ? d1 : c + bue + d_l / 2.0,
+      e0: e0 * 10, phi_ef: phi, c_r: c_kr, system: Math.trunc(system) });
+    const As = n_st * 3.141592653589793 * Math.pow(d_l, 2) / 4.0;
+    const bieg = NK.n_rd_biegung(St, As), asmin = NK.n_rd_asmin(St, As);
+    return [Math.min(bieg, asmin) / 1000.0, bieg <= asmin ? "Biegung" : "As,min"];
+  }
+
+  function n_rd_unbewehrt(b, h, l0, fck, e0, phi) {
+    return UB.rechne_unbewehrt(b, h, l0, fck, e0, 1.0, phi || 0.0).N_Rd;
+  }
+
+  function tabelle(faelle, l0, fck, phi, c, bue, d_l, n_st, d1, c_kr, system) {
+    return faelle.map(([b, h, e0]) => {
+      const [nb, massg] = n_rd_bewehrt(b, h, l0, fck, e0, phi, c, bue, d_l, n_st, d1, c_kr, system);
+      const nu = n_rd_unbewehrt(b, h, l0, fck, e0, phi);
+      const r = UB.rechne_unbewehrt(b, h, l0, fck, e0, 1.0, phi);
+      return {
+        Fall: `${PF.fixed(b, 0)}×${PF.fixed(h, 0)}, ` + (e0 === 0 ? "zentrisch" : `e0 = ${PF.g(e0)} cm`.replace(".", ",")),
+        b, h, e0, lam: r.lam, nu, nb, zuw: nb - nu, zuw_p: nu > 0 ? (nb / nu - 1) * 100 : NaN,
+        faktor: nu > 0 ? nb / nu : NaN, massg,
+      };
+    });
+  }
+
+  /* numpy.round: x·10^d auf die nächste ganze Zahl, bei genau ,5 zur geraden */
+  function npRound(x, d) {
+    if (x === null || !Number.isFinite(x)) return x;
+    const f = Math.pow(10, d), y = x * f, r = Math.round(y);
+    const gerundet = (Math.abs(y % 1) === 0.5) ? 2 * Math.round(y / 2) : r;
+    return gerundet / f;
+  }
+
+  function _k(x, n) { return PF.fixed(x, n === undefined ? 1 : n).replace(".", ","); }
+  function _qs(b, h) { return `${PF.fixed(b, 0)}×${PF.fixed(h, 0)}`; }
+
+  function _paare(df) {
+    const gruppen = new Map();
+    for (const r of df) {
+      const key = r.b + "|" + r.h;
+      if (!gruppen.has(key)) gruppen.set(key, []);
+      gruppen.get(key).push(r);
+    }
+    const out = [];
+    for (const g of gruppen.values()) {
+      const b = g[0].b, h = g[0].h;
+      const zz = g.filter((r) => r.e0 === 0), ee = g.filter((r) => r.e0 > 0);
+      out.push({ QS: _qs(b, h), A: b * h, e0: ee.length ? ee[0].e0 : null,
+        uz: zz.length ? npRound(zz[0].nu, 1) : null, ue: ee.length ? npRound(ee[0].nu, 1) : null,
+        bz: zz.length ? npRound(zz[0].nb, 1) : null, be: ee.length ? npRound(ee[0].nb, 1) : null });
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Diagramme (Stil der Streamlit-Seite)
+  // ---------------------------------------------------------------------------
+  function _legende(B, x, y, eintraege) {
+    let xx = x;
+    for (const [farbe, name, gestrichelt] of eintraege) {
+      if (gestrichelt) B.rechteck(xx, y - 6, 12, 12, { farbe, lw: 1.2, dash: [4, 2] });
+      else B.rechteck(xx, y - 6, 12, 12, { fill: farbe });
+      B.add(`<text x="${xx + 17}" y="${y + 4}" font-size="12" fill="#31333f">${esc(name)}</text>`);
+      xx += 30 + name.length * 6.5;
+    }
+  }
+
+  function _achse_y(B, x0, y0, w, h, ymax, titel) {
+    const ticks = teilung(0, ymax, 7);
+    for (const v of ticks) {
+      const y = y0 + h - v / ymax * h;
+      B.add(`<line x1="${x0}" y1="${y.toFixed(1)}" x2="${x0 + w}" y2="${y.toFixed(1)}" stroke="#e6e9ef" stroke-width="1"/>`);
+      B.add(`<text x="${x0 - 6}" y="${(y + 4).toFixed(1)}" font-size="11" fill="#555" text-anchor="end">${PF.fixed(v, 0)}</text>`);
+    }
+    B.add(`<line x1="${x0}" y1="${y0 + h}" x2="${x0 + w}" y2="${y0 + h}" stroke="#888" stroke-width="1"/>`);
+    B.add(`<text transform="rotate(-90 ${x0 - 46} ${y0 + h / 2})" x="${x0 - 46}" y="${y0 + h / 2}" font-size="12" font-weight="600" fill="#31333f" text-anchor="middle">${esc(titel)}</text>`);
+  }
+
+  function balken_lastfall(p, exz) {
+    const su = exz ? "ue" : "uz", sb = exz ? "be" : "bz";
+    const q = p.filter((r) => r[su] !== null && r[sb] !== null);
+    if (!q.length) return null;
+    const W = 760, H = 410, x0 = 70, y0 = 40, w = W - x0 - 20, h = 300;
+    const B = new Bild(W, H);
+    const ymax = Math.max(...q.map((r) => Math.max(r[su], r[sb]))) * 1.18;
+    _achse_y(B, x0, y0, w, h, ymax, "N_Rd in kN");
+    _legende(B, x0, 18, [[FARBE_UNB, "unbewehrt"], [FARBE_BEW, "bewehrt"]]);
+    const gw = w / q.length, bw = Math.min(60, gw * 0.36);
+    q.forEach((r, i) => {
+      const cx = x0 + gw * (i + 0.5);
+      [[r[su], FARBE_UNB, -1, "unbewehrt"], [r[sb], FARBE_BEW, 1, "bewehrt"]].forEach(([v, farbe, s, name]) => {
+        const bh = v / ymax * h;
+        const x = s < 0 ? cx - bw - 1 : cx + 1;
+        B.rechteck(x, y0 + h - bh, bw, bh, { fill: farbe, titel: `${r.QS} · ${name}: ${_k(v)} kN` });
+        B.add(`<text x="${(x + bw / 2).toFixed(1)}" y="${(y0 + h - bh - 7).toFixed(1)}" font-size="12" fill="#31333f" text-anchor="middle">${_k(v)}</text>`);
+      });
+      const top = Math.max(r[su], r[sb]) / ymax * h;
+      const d = (r[sb] / r[su] - 1) * 100;
+      B.add(`<text x="${cx.toFixed(1)}" y="${(y0 + h - top - 26).toFixed(1)}" font-size="13" font-weight="bold" fill="#31333f" text-anchor="middle">ΔN = +${_k(d)} %</text>`);
+      B.add(`<text x="${cx.toFixed(1)}" y="${y0 + h + 18}" font-size="12" fill="#31333f" text-anchor="middle">${esc(r.QS)}</text>`);
+    });
+    B.add(`<text x="${x0 + w / 2}" y="${y0 + h + 44}" font-size="12" font-weight="600" fill="#31333f" text-anchor="middle">Querschnitt in cm</text>`);
+    return B.svg({ breite: "100%", schrift: SANS, titel: "Zuwachs durch die Bewehrung" });
+  }
+
+  function balken_ausmitte(p) {
+    const q = p.filter((r) => r.uz !== null && r.ue !== null && r.bz !== null && r.be !== null);
+    if (!q.length) return null;
+    const W = 760, H = 410, x0 = 70, y0 = 40, w = W - x0 - 20, h = 300;
+    const B = new Bild(W, H);
+    const ymax = Math.max(...q.map((r) => Math.max(r.uz, r.bz))) * 1.12;
+    _achse_y(B, x0, y0, w, h, ymax, "N_Rd in kN");
+    _legende(B, x0, 18, [[FARBE_UNB, "unbewehrt"], [FARBE_BEW, "bewehrt"]]);
+    const gw = w / q.length, bw = Math.min(60, gw * 0.36);
+    q.forEach((r, i) => {
+      const cx = x0 + gw * (i + 0.5);
+      [[r.uz, r.ue, FARBE_UNB, -1, "unbewehrt"], [r.bz, r.be, FARBE_BEW, 1, "bewehrt"]].forEach(([nz, ne, farbe, s, name]) => {
+        const x = s < 0 ? cx - bw - 1 : cx + 1;
+        const hz = nz / ymax * h, he = ne / ymax * h;
+        B.rechteck(x, y0 + h - he, bw, he, { fill: farbe, alpha: 0.9, titel: `${r.QS} · ${name}: mit Ausmitte ${_k(ne)} kN` });
+        B.rechteck(x, y0 + h - hz, bw, hz, { farbe, lw: 1.6 / PT, dash: [5, 3], titel: `${r.QS} · ${name}: zentrisch ${_k(nz)} kN` });
+        B.add(`<text x="${(x + bw / 2).toFixed(1)}" y="${(y0 + h - hz - 8).toFixed(1)}" font-size="12" font-weight="bold" fill="#31333f" text-anchor="middle">${_k((ne / nz - 1) * 100)} %</text>`);
+      });
+      B.add(`<text x="${cx.toFixed(1)}" y="${y0 + h + 18}" font-size="12" fill="#31333f" text-anchor="middle">${esc(r.QS)}</text>`);
+    });
+    B.add(`<text x="${x0 + w / 2}" y="${y0 + h + 44}" font-size="12" font-weight="600" fill="#31333f" text-anchor="middle">Querschnitt in cm</text>`);
+    return B.svg({ breite: "100%", schrift: SANS, titel: "Einfluss der Ausmitte" });
+  }
+
+  function _zahlen(p) {
+    const z = (v, plus) => (v === null || !Number.isFinite(v)) ? "–" : (plus ? PF.fixedPlus(v, 1) : PF.fixed(v, 1)).replace(".", ",");
+    const punkt = (f) => `<span style="display:inline-block;width:.7em;height:.7em;background:${f};margin-right:.4em"></span>`;
+    const rand = "1px solid rgba(128,128,128,.35)";
+    const th = `style="padding:4px 10px;text-align:center;border-bottom:${rand}"`;
+    const k1 = p.map((r) => `<th colspan="2" ${th}>${r.QS}</th>`).join("");
+    const k2 = p.map(() => `<th ${th}>zentrisch</th><th ${th}>exz.</th>`).join("");
+    const div = (a, b) => (a === null || b === null) ? null : (a / b - 1) * 100;
+    const zeilen = [
+      [punkt(FARBE_BEW) + "N<sub>Rd</sub> bewehrt [kN]", p.map((r) => [r.bz, r.be]), false],
+      [punkt(FARBE_UNB) + "N<sub>Rd</sub> unbewehrt [kN]", p.map((r) => [r.uz, r.ue]), false],
+      ["Δ<sub>N</sub> [%]", p.map((r) => [div(r.bz, r.uz), div(r.be, r.ue)]), true],
+    ];
+    let body = "";
+    zeilen.forEach(([name, werte, plus], i) => {
+      const oben = i === 2 ? `;border-top:${rand}` : "";
+      const zellen = werte.map(([a, b]) => `<td style="padding:4px 10px;text-align:right${oben}">${z(a, plus)}</td>` +
+        `<td style="padding:4px 10px;text-align:right${oben}">${z(b, plus)}</td>`).join("");
+      body += `<tr><td style="padding:4px 10px;white-space:nowrap${oben}">${name}</td>${zellen}</tr>`;
+    });
+    return `<table style="border-collapse:collapse;font-size:0.95rem;margin-bottom:.5rem">` +
+      `<thead><tr><th style="border-bottom:${rand}"></th>${k1}</tr>` +
+      `<tr><th style="border-bottom:${rand}"></th>${k2}</tr></thead><tbody>${body}</tbody></table>`;
+  }
+
+  function _querschnitt_statt_bewehrung(p) {
+    const saetze = [];
+    for (const [su, sb, name] of [["uz", "bz", "zentrisch"], ["ue", "be", "mit Ausmitte"]]) {
+      const q = p.filter((r) => r[su] !== null && r[sb] !== null).map((r, i) => [r, i])
+        .sort((a, b) => (a[0].A - b[0].A) || (a[1] - b[1])).map((t) => t[0]);
+      for (const rb of q) {
+        for (const ru of q.filter((r) => r.A > rb.A)) {
+          if (ru[su] >= rb[sb]) {
+            saetze.push(`<b>${name}:</b> unbewehrt ${ru.QS} trägt ${_k(ru[su])} kN, bewehrt ${rb.QS} ` +
+              `nur ${_k(rb[sb])} kN (+${_k((ru[su] / rb[sb] - 1) * 100)} %).`);
+            break;
+          }
+        }
+      }
+    }
+    return saetze;
+  }
+
+  function linie(b, h, l0, fck, phi, c, bue, d_l, n_st, e_max, schritte, d1, c_kr, system) {
+    const daten = [];
+    for (let k = 0; k <= schritte; k++) {
+      const e0 = e_max * k / schritte;
+      daten.push({ e0, nu: n_rd_unbewehrt(b, h, l0, fck, e0, phi),
+        nb: n_rd_bewehrt(b, h, l0, fck, e0, phi, c, bue, d_l, n_st, d1, c_kr, system)[0] });
+    }
+    return daten;
+  }
+
+  function linie_svg(daten) {
+    const W = 760, H = 420, x0 = 70, y0 = 40, w = W - x0 - 20, h = 310;
+    const B = new Bild(W, H);
+    const emax = daten[daten.length - 1].e0 || 1;
+    const ymax = Math.max(...daten.map((d) => Math.max(d.nu, d.nb))) * 1.05 || 1;
+    _achse_y(B, x0, y0, w, h, ymax, "N_Rd,max [kN]");
+    for (const v of teilung(0, emax, 10)) {
+      const x = x0 + v / emax * w;
+      B.add(`<line x1="${x.toFixed(1)}" y1="${y0}" x2="${x.toFixed(1)}" y2="${y0 + h}" stroke="#e6e9ef" stroke-width="1"/>`);
+      B.add(`<text x="${x.toFixed(1)}" y="${y0 + h + 16}" font-size="11" fill="#555" text-anchor="middle">${PF.g(PF.round(v, 2)).replace(".", ",")}</text>`);
+    }
+    _legende(B, x0, 18, [[FARBE_UNB, "unbewehrt"], [FARBE_BEW, "bewehrt"]]);
+    for (const [key, farbe, name] of [["nu", FARBE_UNB, "unbewehrt"], ["nb", FARBE_BEW, "bewehrt"]]) {
+      const pk = daten.map((d) => [x0 + d.e0 / emax * w, y0 + h - d[key] / ymax * h]);
+      B.add(`<polyline points="${pk.map((q) => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ")}" fill="none" stroke="${farbe}" stroke-width="2"/>`);
+      daten.forEach((d, i) => {
+        B.add(`<circle cx="${pk[i][0].toFixed(1)}" cy="${pk[i][1].toFixed(1)}" r="3.5" fill="${farbe}"><title>${name} · e0 = ${_k(d.e0, 2)} cm: ${_k(d[key])} kN</title></circle>`);
+      });
+    }
+    B.add(`<text x="${x0 + w / 2}" y="${y0 + h + 40}" font-size="12" font-weight="600" fill="#31333f" text-anchor="middle">Lastausmitte e0 [cm]</text>`);
+    return B.svg({ breite: "100%", schrift: SANS, titel: "Verlauf über die Ausmitte" });
+  }
+
+  /* Balkendiagramm für die Arbeit (16 × 10 cm, Schrift 10 pt, Dezimalkomma) wie pdf_export.balken_fig */
+  function _fall_text(fall) {
+    const m = String(fall).match(/^\s*([\d.,]+)×([\d.,]+),\s*(.*)$/);
+    if (!m) return String(fall);
+    let rest = m[3];
+    const mz = rest.match(/e0\s*=\s*([\d.,]+)/);
+    if (mz) rest = `$e_0$ = ${PF.fixed(parseFloat(mz[1].replace(",", ".")), 1)}`.replace(".", ",") + " cm";
+    return `${m[1]} × ${m[2]} cm\n${rest}`;
+  }
+
+  function balken_fig(df) {
+    const W = 6.3 * S, H = 4.0 * S;
+    const B = new Bild(W, H);
+    const fs = 10;
+    const x0 = 62, y0 = 12, w = W - x0 - 8, h = H - y0 - 62;
+    const unb = df.map((r) => r.nu), bew = df.map((r) => r.nb);
+    const ymax = Math.max(Math.max(...bew), Math.max(...unb)) * 1.12;
+    const Y = (v) => y0 + h - v / ymax * h;
+    for (const v of teilung(0, ymax, 7)) {
+      B.linie(x0, Y(v), x0 + w, Y(v), { farbe: "#dddddd", lw: 0.6 });
+      B.linie(x0 - 3.5 * PT, Y(v), x0, Y(v), { lw: 0.8 });
+      B.text(x0 - 5 * PT, Y(v), PF.fixed(v, 0), { pt: fs, ha: "right", va: "center" });
+    }
+    B.linie(x0, y0 + h, x0 + w, y0 + h, { lw: 0.8 });
+    B.linie(x0, y0, x0, y0 + h, { lw: 0.8 });
+    const n = df.length;
+    // matplotlib: x = 0..n-1, Breite 0.38, Ränder 0,5 + Rand
+    const xmin = -0.5 - 0.05, xmax = n - 1 + 0.5 + 0.05;
+    const X = (v) => x0 + (v - xmin) / (xmax - xmin) * w;
+    const bw = 0.38;
+    df.forEach((r, i) => {
+      for (const [v, farbe, off] of [[r.nu, FARBE_UNB, -bw / 2], [r.nb, FARBE_BEW, bw / 2]]) {
+        const xa = X(i + off - bw / 2), xb = X(i + off + bw / 2);
+        B.rechteck(xa, Y(v), xb - xa, y0 + h - Y(v), { fill: farbe });
+        B.text((xa + xb) / 2, Y(v) - 2 * PT, PF.fixed(v, 0), { pt: 8.5, ha: "center", va: "bottom" });
+      }
+      B.text(X(i), y0 + h + 4 * PT, _fall_text(r.Fall), { pt: 9, ha: "center", va: "top" });
+    });
+    B.text(16, y0 + h / 2, "Tragfähigkeit $N_{Rd}$ in kN", { pt: fs, ha: "center", va: "center", rot: 90 });
+    // Legende oben links, zwei Spalten
+    let lx = x0 + 10;
+    for (const [farbe, name] of [[FARBE_UNB, "unbewehrt"], [FARBE_BEW, "bewehrt"]]) {
+      B.rechteck(lx, y0 + 8, 2 * fs * PT, 0.7 * fs * PT, { fill: farbe });
+      B.text(lx + 2.8 * fs * PT, y0 + 8 + 0.35 * fs * PT, name, { pt: fs, ha: "left", va: "center" });
+      lx += 2.8 * fs * PT + G.SVG.breite(name, fs * PT) + 2 * fs * PT;
+    }
+    return B;
+  }
+
+  G.VG = { FARBE_UNB, FARBE_BEW, n_rd_bewehrt, n_rd_unbewehrt, tabelle, npRound, _paare, balken_lastfall,
+    balken_ausmitte, _zahlen, _querschnitt_statt_bewehrung, linie, linie_svg, balken_fig, _k };
+})(typeof globalThis !== "undefined" ? globalThis : this);
+
+</script>
+  <script>
+/* Oberfläche: Seitenleiste, Reiter „Bewehrte Stütze“, „Unbewehrte Stütze“, „Vergleich“.
+   Übertragung von app.py (Streamlit). Eingaben bleiben im Browser gespeichert (localStorage). */
+(function () {
+  "use strict";
+  const PF = window.PyFmt, NK = window.NK, UB = window.UB, AUS = window.AUS, ABB = window.ABB, VG = window.VG;
+  const fmt = NK.fmt;
+
+  const SPEICHER = "stuetzen-rechner-js-v1";
+  const GAMMA_Q = 1.5, GAMMA_G = 1.35, GAMMA_BETON = 25.0;
+  const UNTERTITEL = "Nennkrümmungsverfahren nach DIN EN 1992-1-1";
+  const _BEW_BEM = "Bemessung: erforderliche Bewehrung ermitteln";
+  const _BEW_NW = "Nachweis: Bewehrung vorgeben";
+  const _EXPO = [NK.MANUELL].concat(NK.EXPO_KLASSEN);
+  const _SEITE = "wie Seitenleiste";
+
+  const zeile = (b, h, N, e0) => ({ b, h, N, c: _SEITE, e0 });
+  const STANDARD = {
+    e_mit_g: false, e_system: 2, e_l0: 2.90, e_fck: 25, e_phi: 2.0, e_c_kr: 8,
+    e_modus: _BEW_NW, e_bue: 8, e_dl: NK.STAB_D[0], e_n: NK.STAB_N[0], e_d1: 0.0,
+    e_expo: _EXPO[2], e_verfahren: NK.VERFAHREN[0], e_erc: NK.ERC_KLASSEN[4], e_skl: NK.S_KLASSEN[3],
+    e_nd: NK.NUTZUNGSDAUER[0], e_dcdev: Array.from(NK.DC_DEV_FAELLE.keys())[0], e_c_hand: 20.0,
+    bew_b: 20.0, bew_h: 20.0, bew_N: 381.5, bew_e0: 0.0, bew_form: "Rechteck", bew_D: 30.0,
+    ub_b: 30.0, ub_h: 30.0, ub_e0: 0.0, ub_N: 200.0,
+    vg_b: 30.0, vg_h: 30.0, vg_emax: 10.0, vg_n: 10, vg_lastfall: "zentrisch",
+    tab_bew_var: [zeile(20, 20, 381.5, 0), zeile(20, 20, 297.2, 2), zeile(25, 25, 620.4, 0),
+      zeile(25, 25, 501.4, 2.5), zeile(30, 30, 888.2, 0), zeile(30, 30, 722.8, 3)],
+    tab_ub_var: [zeile(20, 20, 188.0, 0), zeile(20, 20, 118.5, 2), zeile(25, 25, 341.8, 0),
+      zeile(25, 25, 227.9, 2.5), zeile(30, 30, 537.7, 0), zeile(30, 30, 372.3, 3)],
+    tab_vg: [[20, 20, 0], [20, 20, 2], [25, 25, 0], [25, 25, 2.5], [30, 30, 0], [30, 30, 3]].map(([b, h, e0]) => ({ b, h, e0 })),
+    ui_haupt: "bew", ui_bew: "einzel", ui_ub: "einzel", ui_vg: "tabelle", ui_exp_bew: false,
+  };
+
+  // ---------------------------------------------------------------------------
+  // Zustand (wie st.session_state)
+  // ---------------------------------------------------------------------------
+  let ss = {};
+  try { ss = JSON.parse(localStorage.getItem(SPEICHER) || "{}") || {}; } catch (e) { ss = {}; }
+  for (const k in STANDARD) if (!(k in ss)) ss[k] = JSON.parse(JSON.stringify(STANDARD[k]));
+  function speichern() {
+    try {
+      const kopie = {};
+      for (const k in ss) if (!k.startsWith("_")) kopie[k] = ss[k];
+      localStorage.setItem(SPEICHER, JSON.stringify(kopie));
+    } catch (e) { /* Speicher nicht verfügbar */ }
+  }
+  // Ergebnisse von Knöpfen (verschwinden bei jeder Änderung, wie in Streamlit)
+  let knopf = {};
+
+  // ---------------------------------------------------------------------------
+  // Hilfen
+  // ---------------------------------------------------------------------------
+  const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const g = (x) => PF.g(x);
+  const komma = (t) => String(t).replace(".", ",");
+  function zahlText(v, nd) { return PF.fixed(v, nd).replace(".", ","); }
+  function liesZahl(t) {
+    const s = String(t).trim().replace(/\s/g, "").replace(",", ".");
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return null;
+    return parseFloat(s);
+  }
+
+  function hilfe(text) { return text ? `<span class="hilfe" title="${esc(text)}">?</span>` : ""; }
+
+  function zahlFeld(key, label, o) {
+    o = o || {};
+    const nd = o.nd === undefined ? 2 : o.nd;
+    const aus = o.aus ? " aus" : "";
+    return `<div class="feld"><label for="f_${key}">${esc(label)}${hilfe(o.hilfe)}</label>` +
+      `<div class="zahl${aus}"><input id="f_${key}" data-zahl="${key}" inputmode="decimal" value="${zahlText(ss[key], nd)}"` +
+      ` data-min="${o.min}" data-max="${o.max}" data-step="${o.step}" data-nd="${nd}"${o.aus ? " disabled" : ""}>` +
+      `<button type="button" data-schritt="${key}" data-richtung="-1" aria-label="weniger"${o.aus ? " disabled" : ""}>−</button>` +
+      `<button type="button" data-schritt="${key}" data-richtung="1" aria-label="mehr"${o.aus ? " disabled" : ""}>+</button></div></div>`;
+  }
+
+  function auswahl(key, label, optionen, o) {
+    o = o || {};
+    const opts = optionen.map((op) => {
+      const [wert, text] = Array.isArray(op) ? op : [op, String(op)];
+      return `<option value="${esc(JSON.stringify(wert))}"${JSON.stringify(wert) === JSON.stringify(ss[key]) ? " selected" : ""}>${esc(text)}</option>`;
+    }).join("");
+    return `<div class="feld">${label ? `<label for="f_${key}">${esc(label)}${hilfe(o.hilfe)}</label>` : ""}` +
+      `<select id="f_${key}" data-auswahl="${key}"${o.aus ? " disabled" : ""}>${opts}</select></div>`;
+  }
+
+  function radio(key, optionen, o) {
+    o = o || {};
+    return `<div class="radio${o.waagerecht ? " waagerecht" : ""}" role="radiogroup">` + optionen.map((op) =>
+      `<label><input type="radio" name="r_${key}" data-radio="${key}" value="${esc(op)}"${ss[key] === op ? " checked" : ""}>${esc(op)}</label>`).join("") +
+      (o.hilfe ? hilfe(o.hilfe) : "") + "</div>";
+  }
+
+  function haken(key, label) {
+    return `<label class="haken"><input type="checkbox" data-haken="${key}"${ss[key] ? " checked" : ""}><span>${esc(label)}</span></label>`;
+  }
+
+  function reiter(key, liste, gross) {
+    return `<div class="reiter${gross ? " gross" : ""}" role="tablist">` + liste.map(([id, text]) =>
+      `<button role="tab" data-reiter="${key}" data-wert="${id}" aria-selected="${ss[key] === id}">${text}</button>`).join("") + "</div>";
+  }
+
+  const caption = (t) => `<div class="caption">${t}</div>`;
+  const info = (t) => `<div class="meldung info">${t}</div>`;
+  const warnung = (t) => `<div class="meldung warnung">${t}</div>`;
+  const fehlerBox = (t) => `<div class="meldung fehler">${t}</div>`;
+
+  function kasten(titel, inhalt, offen, key) {
+    return `<details class="kasten"${offen ? " open" : ""}${key ? ` data-kasten="${key}"` : ""}><summary>${titel}</summary><div class="innen">${inhalt}</div></details>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Werte aus der Seitenleiste und dem Feld „Bewehrung und Betondeckung“
+  // ---------------------------------------------------------------------------
+  let W = {};
+
+  function eigenlast(b_cm, h_cm, l_m, kreis) {
+    const a_c = kreis ? Math.PI * Math.pow(h_cm / 100.0, 2) / 4.0 : b_cm / 100.0 * h_cm / 100.0;
+    return W.mit_g ? a_c * l_m * GAMMA_BETON : 0.0;
+  }
+  function ned(nk_kn, b_cm, h_cm, l_m, kreis) {
+    return GAMMA_Q * nk_kn + GAMMA_G * eigenlast(b_cm, h_cm, l_m, kreis);
+  }
+
+  /* Variantenzeilen 'b h N_k …' -> 'b h N_Ed …' */
+  function zeilen_ned(text, l_m) {
+    return text.split(/\r\n|\r|\n/).map((z) => {
+      const t = z.split(";").join(" ").split(/\s+/).filter((x) => x);
+      if (t.length >= 3 && !z.trim().startsWith("#")) {
+        try {
+          const v = ned(NK._zahl(t[2]), NK._zahl(t[0]), NK._zahl(t[1]), l_m);
+          t[2] = PF.fixed(v, 2).replace(".", ",");
+          z = t.join(" ");
+        } catch (e) { /* Zeile unverändert lassen */ }
+      }
+      return z;
+    }).join("\n");
+  }
+
+  function basis() {
+    return { l0_m: W.l0, fck: W.fck, e0_cm: 0.0, phi_ef: W.phi, c_nom_mm: W.c, d_bue_mm: W.bue, modus: W.modus,
+      d_l: Math.trunc(W.dl), n_st: Math.trunc(W.n), d1_mm: W.d1 || null, deck: W.deck, c_r: W.c_kr, system: W.system };
+  }
+
+  function last_text(nk_kn, b_cm, h_cm, kreis) {
+    let s = `Last: N<sub>k</sub> = ${fmt(nk_kn, 2)} kN → N<sub>Ed</sub> = 1,5 · N<sub>k</sub>`;
+    if (W.mit_g) s += ` + 1,35 · G<sub>k</sub> (G<sub>k</sub> = ${fmt(eigenlast(b_cm, h_cm, W.l_sys, kreis), 2)} kN)`;
+    return s + ` = ${fmt(ned(nk_kn, b_cm, h_cm, W.l_sys, kreis), 2)} kN`;
+  }
+
+  function pdf_notizen(bewehrt, extra, n_st) {
+    let geo;
+    if (W.system === 2) geo = `Knicklänge l<sub>0</sub> = ${fmt(W.l0, 2)} m`;
+    else geo = `Eulerfall ${W.system} (${NK.EULER[W.system].lager}), l = ${fmt(W.l_sys, 2)} m, l<sub>0</sub> = ${fmt(W.l0, 2)} m`;
+    const z = [`${geo} · Beton ${UB.fck_klasse(W.fck)} · Kriechzahl φ<sub>eff,b</sub> = ${fmt(W.phi, 2)}`];
+    if (bewehrt) {
+      const bew = W.modus === "fix" ? `${Math.trunc(n_st || W.n)} Ø${Math.trunc(W.dl)} vorgegeben` : "vom Programm bemessen";
+      z.push(`Bewehrung: ${bew} · Bügel Ø${Math.trunc(W.bue)} · Nennbetondeckung c<sub>nom</sub> = ${fmt(W.c, 0)} mm`);
+    }
+    return z.concat(extra || []);
+  }
+
+  function werte_lesen() {
+    W = {};
+    W.system = ss.e_system;
+    W.l_sys = ss.e_l0;
+    W.l0 = NK.EULER[W.system].beta * W.l_sys;
+    W.fck = ss.e_fck;
+    W.phi = ss.e_phi;
+    W.c_kr = ss.e_c_kr;
+    W.mit_g = ss.e_mit_g;
+    if (ss.e_modus !== _BEW_BEM && ss.e_modus !== _BEW_NW) ss.e_modus = _BEW_NW;
+    W.modus = ss.e_modus === _BEW_BEM ? "auto" : "fix";
+    W.bue = ss.e_bue;
+    if (W.modus === "fix") { W.dl = ss.e_dl; W.n = ss.e_n; W.d1 = ss.e_d1; } else { W.dl = ss.e_dl; W.n = ss.e_n; W.d1 = 0.0; }
+    const von_hand = ss.e_expo === NK.MANUELL;
+    W.deck = von_hand ? null : { expo: ss.e_expo, verfahren: ss.e_verfahren, erc: ss.e_erc, sklasse: ss.e_skl, nd: ss.e_nd,
+      dc_dev_fall: ss.e_dcdev };
+    W.deck_fehler = null;
+    W.dk = null;
+    if (W.deck === null) {
+      W.c = ss.e_c_hand;
+    } else {
+      try {
+        W.dk = NK.betondeckung(Object.assign({ d_bue: W.bue }, W.deck));
+        W.c = W.dk.c_nom;
+      } catch (ex) {
+        W.deck_fehler = ex.message;
+        W.c = null;
+      }
+    }
+  }
+
+  function bewehrung_zeile(hinweis, nur_deckung) {
+    const expo = ss.e_expo;
+    let z;
+    if (nur_deckung) z = `Bügel Ø${W.bue} · c_nom = ${g(W.c)} mm (${expo}) · Bewehrung fest 4 Ø12 wie mb`;
+    else {
+      const bew = W.modus === "fix" ? `${W.n} Ø${W.dl}` : "wird bemessen";
+      z = `Bewehrung ${bew} · Bügel Ø${W.bue} · c_nom = ${komma(g(W.c))} mm (${expo})` + (W.d1 ? ` · d1 = ${komma(g(W.d1))} mm` : "");
+    }
+    return caption(esc(z) + (hinweis ? " — einstellen im Tab „Bewehrte Stütze“" : ""));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Seitenleiste
+  // ---------------------------------------------------------------------------
+  function seitenleiste() {
+    const sysOpt = [1, 2, 3, 4].map((v) => [v, `Eulerfall ${v}: ${NK.EULER[v].lager} (β = ${PF.strFloat(NK.EULER[v].beta).replace(".", ",")})`]);
+    return `<h2>Gemeinsame Eingaben</h2>${caption("Gelten für alle Tabs.")}` +
+      auswahl("e_system", "Statisches System", sysOpt, { hilfe: "Die Last greift mit der Ausmitte e₀ am Stützenkopf an. Eulerfall 1: Moment über die Höhe konstant, maßgebend an der Einspannung. Eulerfall 3 und 4: am eingespannten Fuß −0,5·N·e₀ (Übertragungsfaktor 0,5), M_Ed nach Gl. (O.13)." }) +
+      zahlFeld("e_l0", "Stützenlänge l (m)", { min: 0.1, max: 20.0, step: 0.05, nd: 2 }) +
+      caption(`Knicklänge l₀ = β·l = ${PF.strFloat(NK.EULER[W.system].beta).replace(".", ",")} · ${zahlText(W.l_sys, 2)} = ${zahlText(W.l0, 2)} m`) +
+      auswahl("e_fck", "f_ck (N/mm²)", NK.FCK_OPTIONEN) +
+      zahlFeld("e_phi", "Kriechzahl φ_eff,b (-)", { min: 0.0, max: 5.0, step: 0.1, nd: 2 }) +
+      auswahl("e_c_kr", "Krümmungsbeiwert c (bewehrte Stütze)", [[8, "8 – ausgesteift, O.7.2(4)"], [10, "10 – nicht ausgesteift"]],
+        { hilfe: "e₂ = (1/r)·l₀²/c. Nach DIN EN 1992-1-1:2025-09, O.7.2(4) gilt für ausgesteifte Stützen c = 8, für nicht ausgesteifte (Kragstütze) darf c = 10 angesetzt werden." }) +
+      haken("e_mit_g", "Eigenlast der Stütze berücksichtigen (G_k = A_c·l·25 kN/m³)") +
+      caption("Eingegeben wird die charakteristische Normalkraft N_k; N_Ed = 1,5·N_k (+ 1,35·G_k).") +
+      `<div class="fuss">Programm im Browser (JavaScript), Rechenkern aus dem Python-Programm übertragen.</div>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bewehrung und Betondeckung
+  // ---------------------------------------------------------------------------
+  function bewehrung_eingaben() {
+    const frei = W.modus === "fix";
+    let links = `<p><b>Bewehrung</b></p>` + radio("e_modus", [_BEW_BEM, _BEW_NW], {
+      hilfe: "Bemessung: Das Programm ermittelt A_s,erf und wählt die kleinste ausreichende Bewehrung (erst 4 Stäbe mit steigendem Ø, dann 6, 8, … Stäbe). Nachweis: Die Bewehrung wird vorgegeben, voreingestellt ist die konstruktive Mindestbewehrung 4 Ø12 (je Ecke ein Stab, Ø ≥ 12 mm, DIN EN 1992-1-1/NA:2013-04, 9.5.2), beim Kreisquerschnitt 6 Ø12. Reicht sie nicht aus, nennt das Programm die erforderliche Bewehrung." });
+    links += `<div class="spalten drei">` + auswahl("e_bue", "Bügel Ø (mm)", [6, 8, 10, 12]);
+    if (frei) {
+      links += auswahl("e_dl", "Längsstab Ø (mm)", NK.STAB_D) + auswahl("e_n", "Anzahl Stäbe (min. 4, Kreis min. 6)", NK.STAB_N) + "</div>";
+      links += zahlFeld("e_d1", "Achsabstand d1 (mm), 0 = aus c_nom", { min: 0.0, max: 200.0, step: 1.0, nd: 2, hilfe: "0: d1 = c_nom + Bügel-Ø + Stab-Ø/2." });
+    } else {
+      links += `<div class="fest">Längsstab Ø und Anzahl<br><b>werden bemessen</b></div><div></div></div>`;
+      links += caption("d1 = c_nom + Bügel-Ø + Stab-Ø/2 für den gewählten Stab.");
+    }
+    const von_hand = ss.e_expo === NK.MANUELL;
+    let rechts = `<p><b>Betondeckung</b> (DIN EN 1992-1-1:2025-09, 6.5)</p>` +
+      auswahl("e_expo", "Expositionsklasse", _EXPO, { hilfe: "c_nom = c_min + Δc_dev (6.1), c_min = max(c_min,dur; c_min,b; 10 mm) (6.2). „manuell“: c_nom unten selbst eingeben." }) +
+      auswahl("e_verfahren", "Verfahren für c_min,dur", NK.VERFAHREN, { aus: von_hand }) +
+      auswahl("e_erc", "Expositionswiderstandsklasse (Zahl hinter XRC/XRDS)", NK.ERC_KLASSEN.map((v) => [v, PF.g(v)]),
+        { aus: von_hand || ss.e_verfahren !== NK.VERFAHREN_ERC, hilfe: "Tabelle 6.3 (XC) / 6.4 (XD, XS). Hängt vom festgelegten Beton ab (EN 206)." }) +
+      auswahl("e_skl", "Anforderungsklasse (Anhang P)", NK.S_KLASSEN,
+        { aus: von_hand || ss.e_verfahren !== NK.VERFAHREN_P, hilfe: "Tabelle P.2. Empfohlen: S4 bei 50 Jahren (Tabelle P.1)." }) +
+      auswahl("e_nd", "Geplante Nutzungsdauer (Jahre)", NK.NUTZUNGSDAUER, { aus: von_hand }) +
+      auswahl("e_dcdev", "Vorhaltemaß Δc_dev (Tabelle 6.7)", Array.from(NK.DC_DEV_FAELLE.keys()), { aus: von_hand }) +
+      zahlFeld("e_c_hand", "Nennbetondeckung c_nom (mm), nur bei „manuell“", { min: 10.0, max: 80.0, step: 1.0, nd: 2, aus: !von_hand });
+    if (W.deck !== null) {
+      if (W.deck_fehler) rechts += fehlerBox(esc(W.deck_fehler));
+      else rechts += caption(`c_min,dur = ${g(W.dk.c_min_dur)}, c_min,b = ${g(W.dk.c_min_b)} → c_min = ${g(W.dk.c_min)}; Δc_dev = ${g(W.dk.dc_dev)} → <b>c_nom = ${g(W.c)} mm</b>`);
+    }
+    return kasten("Bewehrung und Betondeckung", `<div class="spalten zwei"><div>${links}</div><div>${rechts}</div></div>`, ss.ui_exp_bew, "ui_exp_bew");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tabellen-Eingabe (wie st.data_editor)
+  // ---------------------------------------------------------------------------
+  function tabellenEingabe(key, spalten) {
+    const zeilen = ss[key];
+    let kopf = spalten.map((s) => `<th${s.hilfe ? ` title="${esc(s.hilfe)}"` : ""}>${esc(s.titel)}</th>`).join("") + "<th></th>";
+    let body = zeilen.map((z, i) => "<tr>" + spalten.map((s) => {
+      if (s.art === "beton") {
+        const opts = [_SEITE].concat(NK.FCK_OPTIONEN.map((f) => UB.fck_klasse(f)));
+        return `<td><select data-zelle="${key}" data-zeile="${i}" data-spalte="${s.feld}">` +
+          opts.map((o) => `<option${o === z[s.feld] ? " selected" : ""}>${esc(o)}</option>`).join("") + "</select></td>";
+      }
+      const v = z[s.feld];
+      return `<td><input data-zelle="${key}" data-zeile="${i}" data-spalte="${s.feld}" inputmode="decimal" value="${v === null || v === undefined ? "" : komma(g(v))}"></td>`;
+    }).join("") + `<td class="loeschen"><button type="button" data-loeschen="${key}" data-zeile="${i}" title="Zeile löschen" aria-label="Zeile ${i + 1} löschen">🗑</button></td></tr>`).join("");
+    return `<div class="tab-ein"><table><thead><tr>${kopf}</tr></thead><tbody>${body}</tbody></table></div>` +
+      `<button type="button" class="knopf klein" data-neu="${key}">+ Zeile</button>`;
+  }
+
+  const SPALTEN_VAR = [
+    { feld: "b", titel: "Breite b (cm)", min: 10, max: 200 }, { feld: "h", titel: "Höhe h (cm)", min: 10, max: 200 },
+    { feld: "N", titel: "N_k (kN)", min: 0.1, max: 100000, hilfe: "Charakteristische Normalkraft (Druck positiv)" },
+    { feld: "c", titel: "Beton", art: "beton" },
+    { feld: "e0", titel: "Ausmitte e0 (cm)", min: 0, max: 100, frei: true, hilfe: "Lastausmitte am Stützenkopf; 0 = zentrisch" }];
+  const SPALTEN_VG = [
+    { feld: "b", titel: "Breite b (cm)", min: 10, max: 200 }, { feld: "h", titel: "Höhe h (cm)", min: 10, max: 200 },
+    { feld: "e0", titel: "Ausmitte e0 (cm)", min: 0, max: 100, frei: true, hilfe: "Lastausmitte am Stützenkopf; 0 = zentrisch" }];
+
+  function varianten_eingabe(key) {
+    const kopfTxt = `Eine Zeile je Variante. N_k charakteristisch, N_Ed = 1,5 · N_k${W.mit_g ? " + 1,35 · G_k" : ""}. ` +
+      `Beton „${_SEITE}“ = ${UB.fck_klasse(W.fck)}. e0 = 0: zentrisch. Zeile hinzufügen: „+ Zeile“; löschen: 🗑 am Zeilenende.`;
+    return caption(esc(kopfTxt)) + tabellenEingabe(key, SPALTEN_VAR);
+  }
+
+  function varianten_text(key) {
+    const out = [];
+    for (const r of ss[key]) {
+      if ([r.b, r.h, r.N].some((v) => v === null || v === undefined || Number.isNaN(v))) continue;
+      const f = (!r.c || r.c === _SEITE) ? W.fck : parseInt(String(r.c).slice(1).split("/")[0], 10);
+      const e0 = (r.e0 === null || r.e0 === undefined) ? 0.0 : r.e0;
+      out.push(`${g(r.b)} ${g(r.h)} ${g(r.N)} ${g(f)} ${g(e0)}`);
+    }
+    return out.join("\n");
+  }
+
+  function _varianten_zeilen(text) {
+    const out = [];
+    for (let z of zeilen_ned(text, W.l_sys).split("\n")) {
+      z = z.trim();
+      if (!z || z.startsWith("#")) continue;
+      const t = AUS._teile(z);
+      out.push([z, [3, 4, 5].indexOf(t.length) >= 0 ? t : "erwartet: b h N_k [fck [e0]]"]);
+    }
+    return out;
+  }
+
+  function teile_alle_bewehrt(text) {
+    const teile = [];
+    let nr = 0;
+    for (const [z, t] of _varianten_zeilen(text)) {
+      nr += 1;
+      if (teile.length) teile.push("<pagebreak>");
+      try {
+        if (typeof t === "string") throw new NK.ValueError(t);
+        const kw = basis();
+        kw.e0_cm = t.length === 5 ? NK._zahl(t[4]) : 0.0;
+        if (t.length >= 4) kw.fck = NK._zahl(t[3]);
+        kw.b_cm = NK._zahl(t[0]); kw.h_cm = NK._zahl(t[1]); kw.N_Ed_kN = NK._zahl(t[2]);
+        const E = NK.berechne(kw);
+        teile.push(`<h3>Variante ${nr}: ${fmt(E.S.b / 10, 0)} × ${fmt(E.S.h / 10, 0)} cm, e<sub>0</sub> = ${fmt(E.S.e0 / 10, 1)} cm</h3>`);
+        teile.push(ABB.fig_system(E));
+        teile.push(AUS.ausgabe(E));
+        teile.push(ABB.fig_nm(E));
+      } catch (ex) {
+        teile.push(`<h3>Variante ${nr}</h3><p>Zeile „${esc(z)}“: Eingabefehler: ${esc(ex.message)}</p>`);
+      }
+    }
+    return teile;
+  }
+
+  function teile_alle_unbewehrt(text) {
+    const teile = [];
+    let nr = 0;
+    for (const [z, t] of _varianten_zeilen(text)) {
+      nr += 1;
+      if (teile.length) teile.push("<pagebreak>");
+      try {
+        if (typeof t === "string") throw new NK.ValueError(t);
+        const r = UB.rechne_unbewehrt(NK._zahl(t[0]), NK._zahl(t[1]), W.l0, t.length >= 4 ? NK._zahl(t[3]) : W.fck,
+          t.length === 5 ? NK._zahl(t[4]) : 0.0, NK._zahl(t[2]), W.phi);
+        r.system = W.system;
+        teile.push(`<h3>Variante ${nr}: ${fmt(r.b, 0)} × ${fmt(r.h, 0)} cm, e<sub>0</sub> = ${fmt(r.e0, 1)} cm</h3>`);
+        teile.push(ABB.fig_system_unbew(r));
+        teile.push(UB.ausgabe_unbewehrt(r));
+      } catch (ex) {
+        teile.push(`<h3>Variante ${nr}</h3><p>Zeile „${esc(z)}“: Eingabefehler: ${esc(ex.message)}</p>`);
+      }
+    }
+    return teile;
+  }
+
+  // ---------------------------------------------------------------------------
+  // PDF: Bericht im Druckfenster („Als PDF speichern“)
+  // ---------------------------------------------------------------------------
+  function jetzt() {
+    try {
+      const t = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit" }).format(new Date());
+      return t.replace(",", ",") + " Uhr";
+    } catch (e) {
+      return new Date().toLocaleString("de-DE") + " Uhr";
+    }
+  }
+
+  function pdf_bericht(titel, untertitel, teile, notizen, querformat, dateiname) {
+    const inhalt = teile.map((t) => t === "<pagebreak>" ? '<div class="umbruch"></div>' :
+      (t.trim().startsWith("<svg") ? `<div class="abb">${t}</div>` : t)).join("\n");
+    const doc = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(dateiname.replace(/\.pdf$/, ""))}</title>
+<link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital@0;1&display=swap" rel="stylesheet">
+<style>
+@page { size: A4 ${querformat ? "landscape" : "portrait"}; margin: 18mm 16mm 16mm 16mm;
+  @bottom-left { content: "Tragfähigkeit von Betonstützen · Berechnungsprogramm"; font: 7.5pt Arial, sans-serif; color: #666; border-top: 0.4pt solid #bbb; }
+  @bottom-right { content: "Seite " counter(page) " von " counter(pages); font: 7.5pt Arial, sans-serif; color: #666; border-top: 0.4pt solid #bbb; } }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9pt; color: #222; margin: 0; }
+h1 { font-size: 16pt; color: #1f3b57; margin: 0 0 2pt; }
+.unter { font-size: 10pt; color: #666; margin-bottom: 2pt; }
+.datum { font-size: 8pt; color: #666; margin-bottom: 4pt; }
+hr { border: 0; border-top: 0.8pt solid #1f3b57; margin: 0 0 6pt; }
+.notiz { font-size: 8.5pt; margin: 0 0 2pt; }
+.umbruch { break-before: page; }
+.abb { margin: 4pt 0; } .abb svg { width: 100%; max-width: 165mm; height: auto; }
+table { font-size: inherit; } tr { break-inside: avoid; }
+h3 { font-size: 11pt; } h4 { font-size: 10pt; }
+@media screen { body { max-width: ${querformat ? "270mm" : "180mm"}; margin: 10mm auto; } }
+</style></head><body>
+<h1>${esc(titel)}</h1>${untertitel ? `<div class="unter">${esc(untertitel)}</div>` : ""}
+<div class="datum">Erstellt am ${jetzt()}</div><hr>
+${notizen.map((n) => `<div class="notiz">${n}</div>`).join("")}${notizen.length ? '<div style="height:4pt"></div>' : ""}
+${inhalt}
+<script>window.addEventListener("load", function () { setTimeout(function () { window.focus(); window.print(); }, 400); });<\/script>
+</body></html>`;
+    const w = window.open("", "_blank");
+    if (!w) {
+      alert("Das Druckfenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.");
+      return;
+    }
+    w.document.open();
+    w.document.write(doc);
+    w.document.close();
+  }
+
+  function pdf_knopf(id, label) {
+    return `<button type="button" class="knopf" data-pdf="${id}">${label || "📄 Als PDF speichern"}</button>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Seite: Bewehrte Stütze
+  // ---------------------------------------------------------------------------
+  const pdfAuftraege = {};
+
+  function seite_bewehrt() {
+    let out = caption("Nennkrümmungsverfahren (Anhang O.7)") + bewehrung_eingaben();
+    if (W.deck_fehler) return { html: out, stopp: true };
+    out += bewehrung_zeile();
+    out += reiter("ui_bew", [["einzel", "Einzelberechnung"], ["var", "Varianten"]]);
+    if (ss.ui_bew === "einzel") {
+      const kreis = ss.bew_form === "Kreis";
+      out += radio("bew_form", ["Rechteck", "Kreis"], { waagerecht: true });
+      out += `<div class="spalten">`;
+      if (kreis) out += zahlFeld("bew_D", "Durchmesser D (cm)", { min: 15.0, max: 200.0, step: 1.0 }) + "<div></div>";
+      else out += zahlFeld("bew_b", "Breite b (cm)", { min: 10.0, max: 200.0, step: 1.0 }) + zahlFeld("bew_h", "Höhe h (cm)", { min: 10.0, max: 200.0, step: 1.0 });
+      out += zahlFeld("bew_N", "Charakt. Normalkraft N_k (kN)", { min: 1.0, max: 100000.0, step: 1.0 }) +
+        zahlFeld("bew_e0", "Lastausmitte e0 (cm)", { min: 0.0, max: 100.0, step: 0.5 }) + "</div>";
+      let n_k = W.n;
+      if (kreis && W.modus === "fix" && Math.trunc(W.n) < NK.N_MIN_KREIS) {
+        n_k = NK.N_MIN_KREIS;
+        out += caption(`Kreis: konstruktive Mindestbewehrung ${NK.N_MIN_KREIS} Ø12, gerechnet mit ${NK.N_MIN_KREIS} Ø${W.dl} (Anzahl unter „Bewehrung und Betondeckung“ ändern).`);
+      }
+      out += `<button type="button" class="knopf haupt-knopf" data-aktion="bew_rechnen">Berechnen 🚀</button>`;
+      if (knopf.bew) out += knopf.bew;
+    } else {
+      out += varianten_eingabe("tab_bew_var");
+      out += `<button type="button" class="knopf" data-aktion="bew_var">Varianten rechnen 📋</button>`;
+      if (knopf.bew_var) out += knopf.bew_var;
+    }
+    return { html: out, stopp: false };
+  }
+
+  function bew_rechnen() {
+    const kreis = ss.bew_form === "Kreis";
+    let b, h;
+    if (kreis) b = h = ss.bew_D; else { b = ss.bew_b; h = ss.bew_h; }
+    const N = ss.bew_N, e0 = ss.bew_e0;
+    let n_k = W.n;
+    if (kreis && W.modus === "fix" && Math.trunc(W.n) < NK.N_MIN_KREIS) n_k = NK.N_MIN_KREIS;
+    let out = "";
+    try {
+      const kw = basis();
+      kw.n_st = Math.trunc(n_k);
+      kw.e0_cm = e0;
+      if (kreis) kw.form = "kreis";
+      const G = eigenlast(b, h, W.l_sys, kreis);
+      const g_formel = kreis ? `π·${komma(g(h))}²/4·${komma(g(W.l_sys))}·25` : `${komma(g(b))}·${komma(g(h))}·${komma(g(W.l_sys))}·25`;
+      out += caption(esc(`N_Ed = 1,5 · ${komma(g(N))}` + (W.mit_g ? ` + 1,35 · ${zahlText(G, 2)} (G_k = ${g_formel})` : "") +
+        ` = ${zahlText(ned(N, b, h, W.l_sys, kreis), 2)} kN`));
+      kw.b_cm = b; kw.h_cm = h; kw.N_Ed_kN = ned(N, b, h, W.l_sys, kreis);
+      const E = NK.berechne(kw);
+      const ausg = AUS.ausgabe(E);
+      const datei = kreis ? `bewehrte_stuetze_D${g(h)}.pdf` : `bewehrte_stuetze_${g(b)}x${g(h)}.pdf`;
+      const sys = ABB.fig_system(E);
+      const kurve = ABB._mrd_kurve(E.S, E.As_gew);
+      const nm = ABB.fig_nm(E, kurve);
+      pdfAuftraege.bew = () => pdf_bericht("Bewehrte Stütze", UNTERTITEL, [sys, ausg, nm],
+        pdf_notizen(true, [last_text(N, b, h, kreis)], n_k), false, datei);
+      out += pdf_knopf("bew");
+      out += kasten("📐 System, Schnittgrößen und Querschnitt", `<div class="bild">${sys}</div>` +
+        caption("Zeichnung zur Berechnung. Der Querschnitt ist maßstäblich, das System schematisch."), true);
+      out += `<div class="ergebnis">${ausg}</div>`;
+      let erl = "";
+      try { erl = ABB.erlaeuterung(E, kurve); } catch (ex) { erl = warnung(`Erläuterung nicht möglich: ${esc(ex.message)}`); }
+      out += kasten("📐 N–M-Diagramm der Stütze", `<div class="bild">${nm}</div>${erl}`, true);
+    } catch (ex) {
+      out += ex.name === "ValueError" ? AUS._box("rot", `❌ Eingabefehler: ${esc(ex.message)}`) :
+        AUS._box("rot", `❌ ${esc(ex.name)}: ${esc(ex.message)}`);
+      console.error(ex);
+    }
+    knopf.bew = out;
+  }
+
+  function bew_var() {
+    const text = varianten_text("tab_bew_var");
+    const v_html = AUS.varianten_html(zeilen_ned(text, W.l_sys), basis());
+    pdfAuftraege.bew_var = () => pdf_bericht("Varianten – bewehrte Stützen", UNTERTITEL, [v_html], pdf_notizen(true), true, "varianten_bewehrt.pdf");
+    pdfAuftraege.bew_alle = () => pdf_bericht("Bewehrte Stützen: alle Varianten", UNTERTITEL, teile_alle_bewehrt(text), pdf_notizen(true), false, "alle_varianten_bewehrt.pdf");
+    knopf.bew_var = pdf_knopf("bew_var", "📄 Tabelle als PDF speichern") + pdf_knopf("bew_alle", "📄 Alle Varianten mit Rechenweg als PDF speichern") + v_html;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Seite: Unbewehrte Stütze
+  // ---------------------------------------------------------------------------
+  function seite_unbewehrt() {
+    let out = caption("Vereinfachtes Verfahren (Abschnitt 14.4.5.2)");
+    out += reiter("ui_ub", [["einzel", "Einzelberechnung"], ["var", "Varianten"]]);
+    if (ss.ui_ub === "einzel") {
+      out += `<div class="spalten">` + zahlFeld("ub_b", "Breite b (cm)", { min: 10.0, max: 200.0, step: 5.0 }) +
+        zahlFeld("ub_h", "Höhe h (cm)", { min: 10.0, max: 200.0, step: 5.0 }) +
+        zahlFeld("ub_e0", "Ausmitte e0 (cm)", { min: 0.0, max: 100.0, step: 0.5 }) +
+        zahlFeld("ub_N", "Charakt. Normalkraft N_k (kN)", { min: 1.0, max: 100000.0, step: 10.0 }) + "</div>";
+      out += caption(`Aus der Seitenleiste: l₀ = ${fmt(W.l0, 2)} m, Beton ${UB.fck_klasse(W.fck)}, φ_eff,b = ${fmt(W.phi, 2)}`);
+      out += `<button type="button" class="knopf haupt-knopf" data-aktion="ub_rechnen">Berechnen 🚀</button>`;
+      if (knopf.ub) out += knopf.ub;
+    } else {
+      out += varianten_eingabe("tab_ub_var");
+      out += `<button type="button" class="knopf" data-aktion="ub_var">Varianten rechnen 📋</button>`;
+      if (knopf.ub_var) out += knopf.ub_var;
+    }
+    return out;
+  }
+
+  function ub_rechnen() {
+    let out = "";
+    try {
+      const b = ss.ub_b, h = ss.ub_h, e0 = ss.ub_e0, N = ss.ub_N;
+      const r = UB.rechne_unbewehrt(b, h, W.l0, W.fck, e0, ned(N, b, h, W.l_sys), W.phi);
+      r.system = W.system;
+      const ausg = UB.ausgabe_unbewehrt(r);
+      const sys = ABB.fig_system_unbew(r);
+      pdfAuftraege.ub = () => pdf_bericht("Unbewehrte Stütze", "DIN EN 1992-1-1:2025-09, Abschnitt 14.4.5.2", [sys, ausg],
+        pdf_notizen(false, [last_text(N, b, h)]), false, `unbewehrte_stuetze_${g(b)}x${g(h)}.pdf`);
+      out += pdf_knopf("ub");
+      out += kasten("📐 System, Schnittgrößen und Querschnitt", `<div class="bild">${sys}</div>` +
+        caption("Zeichnung zur Berechnung. Der Querschnitt ist maßstäblich, das System schematisch."), true);
+      out += `<div class="ergebnis">${ausg}</div>`;
+    } catch (ex) {
+      out += AUS._box("rot", `❌ Eingabefehler: ${esc(ex.message)}`);
+    }
+    knopf.ub = out;
+  }
+
+  function ub_var() {
+    const text = varianten_text("tab_ub_var");
+    const v_html = UB.varianten_unbewehrt(zeilen_ned(text, W.l_sys), W.l0, W.fck, W.phi);
+    pdfAuftraege.ub_var = () => pdf_bericht("Varianten – unbewehrte Stützen", "DIN EN 1992-1-1:2025-09, Abschnitt 14.4.5.2", [v_html],
+      pdf_notizen(false), true, "varianten_unbewehrt.pdf");
+    pdfAuftraege.ub_alle = () => pdf_bericht("Unbewehrte Stützen: alle Varianten", "DIN EN 1992-1-1:2025-09, Abschnitt 14.4.5.2",
+      teile_alle_unbewehrt(text), pdf_notizen(false), false, "alle_varianten_unbewehrt.pdf");
+    knopf.ub_var = pdf_knopf("ub_var", "📄 Tabelle als PDF speichern") + pdf_knopf("ub_alle", "📄 Alle Varianten mit Rechenweg als PDF speichern") + v_html;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Seite: Vergleich
+  // ---------------------------------------------------------------------------
+  function vg_faelle() {
+    return ss.tab_vg.filter((r) => !(r.b === null || r.b === undefined || r.h === null || r.h === undefined || Number.isNaN(r.b) || Number.isNaN(r.h)))
+      .map((r) => [r.b, r.h, (r.e0 === null || r.e0 === undefined || Number.isNaN(r.e0)) ? 0.0 : r.e0]);
+  }
+
+  function vg_tabelle_html(df) {
+    const kopf = ["Fall", "λ", "N_Rd unbewehrt [kN]", "N_Rd bewehrt [kN]", "Zuwachs [kN]", "Zuwachs [%]", "Faktor bew./unbew.", "maßgebend (bewehrt)"];
+    const z = (v, f) => Number.isFinite(v) ? f(v) : "–";
+    const zeilen = df.map((r) => `<tr><td>${esc(r.Fall)}</td><td class="z">${z(r.lam, (v) => zahlText(v, 1))}</td>` +
+      `<td class="z">${z(r.nu, (v) => zahlText(v, 1))}</td><td class="z">${z(r.nb, (v) => zahlText(v, 1))}</td>` +
+      `<td class="z">${z(r.zuw, (v) => PF.fixedPlus(v, 1).replace(".", ","))}</td><td class="z">${z(r.zuw_p, (v) => PF.fixedPlus(v, 0) + " %")}</td>` +
+      `<td class="z">${z(r.faktor, (v) => zahlText(v, 2))}</td><td>${esc(r.massg)}</td></tr>`).join("");
+    return `<div class="tab-anz"><table><thead><tr>${kopf.map((k) => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${zeilen}</tbody></table></div>`;
+  }
+
+  function pyRepr(v) {
+    if (!Number.isFinite(v)) return "";
+    if (Number.isInteger(v)) return v.toFixed(1);
+    const s = String(v);
+    return s;
+  }
+
+  function vg_csv(df) {
+    const kopf = ["Fall", "λ", "N_Rd unbewehrt [kN]", "N_Rd bewehrt [kN]", "Zuwachs [kN]", "Zuwachs [%]", "Faktor bew./unbew.", "maßgebend (bewehrt)"];
+    const zz = (v) => pyRepr(v).replace(".", ",");
+    const zeilen = df.map((r) => [r.Fall, zz(r.lam), zz(r.nu), zz(r.nb), zz(r.zuw), zz(r.zuw_p), zz(r.faktor), r.massg]
+      .map((c) => /[;"\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c).join(";"));
+    return [kopf.join(";")].concat(zeilen).join("\n") + "\n";
+  }
+
+  function vergleich_html_pdf(df) {
+    const kopf = ["Fall", "λ", "N<sub>Rd</sub> unbewehrt [kN]", "N<sub>Rd</sub> bewehrt [kN]", "Zuwachs [kN]",
+      "Zuwachs [%]", "Faktor bew./unbew.", "maßgebend (bewehrt)"];
+    const zeilen = df.map((r) => [r.Fall, fmt(r.lam, 1), fmt(r.nu, 1), fmt(r.nb, 1), PF.fixedPlus(r.zuw, 1).replace(".", ","),
+      `${PF.fixedPlus(r.zuw_p, 0)} %`, fmt(r.faktor, 2), String(r.massg)]);
+    return '<h3>Vergleich bewehrte ↔ unbewehrte Stütze</h3>' + AUS._html_tabelle(kopf, zeilen, { links: [0, 7] });
+  }
+
+  function seite_vergleich() {
+    let out = bewehrung_zeile(true);
+    const d1txt = W.d1 ? `${komma(g(W.d1))} mm` : "automatisch";
+    out += `<p>Gleiche Stützen, <b>unbewehrt</b> (EC2:2025-09, 14.4.5.2) gegen <b>bewehrt</b> (${W.n} Ø${W.dl}, ` +
+      `Nennkrümmungsverfahren). Eulerfall ${W.system}, Knicklänge l₀ = ${komma(g(W.l0))} m, ${UB.fck_klasse(W.fck)}, c_nom = ${komma(g(W.c))} mm, ` +
+      `Bügel Ø${W.bue}, d₁ = ${d1txt}, φ_eff,b = ${komma(g(W.phi))} und c = ${g(W.c_kr)} kommen aus der Seitenleiste ` +
+      `und dem Feld „Bewehrung und Betondeckung“ im Tab „Bewehrte Stütze“. Bewehrung: immer die Vorgabe ` +
+      `${W.n} Ø${W.dl}, auch wenn dort „Bemessung“ gewählt ist.</p>`;
+    out += reiter("ui_vg", [["tabelle", "Tabelle"], ["uebersicht", "Übersicht"], ["balken", "Balkendiagramm"], ["verlauf", "Verlauf über Ausmitte"]]);
+    // Tabelle wird nach dem ersten Rechnen bei jeder Änderung neu gerechnet (wie im Original)
+    if (ss._vg_aktiv) {
+      const faelle = vg_faelle();
+      if (faelle.length) {
+        try { ss._vg_df = VG.tabelle(faelle, W.l0, W.fck, W.phi, W.c, W.bue, Math.trunc(W.dl), Math.trunc(W.n), W.d1, W.c_kr, W.system); ss._vg_fehler = null; } catch (ex) { ss._vg_fehler = ex.message; }
+      }
+    }
+    const df = ss._vg_df;
+    const zuerst = info("Zuerst im Tab <b>Tabelle</b> auf „Vergleich berechnen“ klicken.");
+    if (ss.ui_vg === "tabelle") {
+      out += caption("Eine Zeile je Fall. e0 = 0: zentrisch. Zeile hinzufügen: „+ Zeile“; löschen: 🗑 am Zeilenende.");
+      out += tabellenEingabe("tab_vg", SPALTEN_VG);
+      out += `<br><button type="button" class="knopf haupt-knopf" data-aktion="vg_rechnen">Vergleich berechnen 📊</button>`;
+      if (ss._vg_fehler) out += fehlerBox(esc(ss._vg_fehler));
+      if (df) {
+        out += vg_tabelle_html(df);
+        out += `<button type="button" class="knopf" data-aktion="vg_csv">Tabelle als CSV ⬇️</button>`;
+        pdfAuftraege.vg = () => {
+          const notiz = `Gleiche Stützen, unbewehrt (EC2:2025-09, 14.4.5.2) gegen bewehrt (${W.n} Ø${W.dl}, ` +
+            `Nennkrümmungsverfahren). Knicklänge l<sub>0</sub> = ${fmt(W.l0, 2)} m · Beton ${UB.fck_klasse(W.fck)} · ` +
+            `c<sub>nom</sub> = ${fmt(W.c, 0)} mm · Bügel Ø${W.bue} · ` +
+            `d<sub>1</sub> = ${W.d1 ? fmt(W.d1, 0) + " mm" : "automatisch"} · φ<sub>eff,b</sub> = ${fmt(W.phi, 2)}`;
+          pdf_bericht("Vergleich bewehrte ↔ unbewehrte Stütze", "Maximale Tragfähigkeit nebeneinander",
+            [vergleich_html_pdf(df), VG.balken_fig(df).svg({ titel: "Balkendiagramm" })], [notiz], true, "vergleich_bewehrt_unbewehrt.pdf");
+        };
+        out += pdf_knopf("vg");
+      }
+    } else if (ss.ui_vg === "uebersicht") {
+      if (!df) out += zuerst;
+      else {
+        const p = VG._paare(df);
+        out += `<div class="segment" role="group" aria-label="Lastfall">` + ["zentrisch", "mit Ausmitte"].map((t) =>
+          `<button type="button" data-segment="vg_lastfall" data-wert="${t}" aria-pressed="${ss.vg_lastfall === t}">${t}</button>`).join("") + "</div>";
+        const ch = VG.balken_lastfall(p, ss.vg_lastfall === "mit Ausmitte");
+        out += "<h4>Zuwachs durch die Bewehrung</h4>";
+        out += ch === null ? info("Für diesen Lastfall gibt es keine Fälle in der Tabelle.") : `<div class="bild">${ch}</div>`;
+        const ch2 = VG.balken_ausmitte(p);
+        if (ch2 !== null) {
+          out += "<h4>Einfluss der Ausmitte</h4>" + caption("Gestrichelt: zentrisch, gefüllt: mit Ausmitte. Die Zahl zeigt die Abnahme gegenüber zentrisch.");
+          out += `<div class="bild">${ch2}</div>`;
+        }
+        out += "<h4>Zahlen</h4>" + VG._zahlen(p) + caption("Δ<sub>N</sub>: Zuwachs der bewehrten gegenüber der unbewehrten Stütze.");
+        const saetze = VG._querschnitt_statt_bewehrung(p);
+        if (saetze.length) out += "<h4>Querschnitt statt Bewehrung</h4><ul>" + saetze.map((s) => `<li>${s}</li>`).join("") + "</ul>";
+      }
+    } else if (ss.ui_vg === "balken") {
+      if (!df) out += zuerst;
+      else {
+        const B = VG.balken_fig(df);
+        out += `<div class="bild" style="max-width:900px">${B.svg({ breite: "100%", titel: "Balkendiagramm" })}</div>`;
+        out += caption("Format: 16 × 10 cm, Schrift 10 pt, Dezimalkomma.");
+        out += `<button type="button" class="knopf" data-aktion="balken_pdf">📄 Als PDF speichern</button>` +
+          `<button type="button" class="knopf" data-aktion="balken_png">🖼️ Als PNG speichern (300 dpi)</button>` +
+          `<button type="button" class="knopf" data-aktion="balken_svg">Als SVG speichern</button>`;
+      }
+    } else {
+      out += `<div class="spalten">` + zahlFeld("vg_b", "Breite b (cm)", { min: 10.0, max: 200.0, step: 5.0 }) +
+        zahlFeld("vg_h", "Höhe h (cm)", { min: 10.0, max: 200.0, step: 5.0 }) +
+        zahlFeld("vg_emax", "e0 bis (cm)", { min: 0.5, max: 100.0, step: 0.5 }) +
+        auswahl("vg_n", "Punkte", [6, 8, 10, 12]) + "</div>";
+      out += `<button type="button" class="knopf" data-aktion="vg_linie">Verlauf zeichnen 📈</button>`;
+      if (ss._vg_linie) {
+        out += `<div class="bild">${VG.linie_svg(ss._vg_linie)}</div>`;
+        out += caption("Hinweis: Bei sehr großer Ausmitte geht die Tragfähigkeit der unbewehrten Stütze gegen null (Φ ≥ 0). Werte stehen im Tooltip der Punkte.");
+      }
+    }
+    return out;
+  }
+
+  function herunterladen(name, daten, typ) {
+    const blob = daten instanceof Blob ? daten : new Blob([daten], { type: typ });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function balken_png() {
+    const B = VG.balken_fig(ss._vg_df);
+    const svg = B.svg({});
+    const img = new Image();
+    const faktor = 3;                                    // 100 px/Zoll -> 300 dpi
+    img.onload = () => {
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(B.w * faktor); cv.height = Math.round(B.h * faktor);
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob((bl) => herunterladen("vergleich_balken.png", bl), "image/png");
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  function balken_pdf() {
+    const B = VG.balken_fig(ss._vg_df);
+    const w = window.open("", "_blank");
+    if (!w) { alert("Das Druckfenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben."); return; }
+    w.document.open();
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>vergleich_balken</title>
+<link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital@0;1&display=swap" rel="stylesheet">
+<style>@page{size:160mm 101.6mm;margin:0}body{margin:0}svg{width:160mm;height:101.6mm;display:block}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head>
+<body>${B.svg({})}<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},400);});<\/script></body></html>`);
+    w.document.close();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Zeichnen
+  // ---------------------------------------------------------------------------
+  function zeichne() {
+    werte_lesen();
+    document.getElementById("seitenleiste").innerHTML = seitenleiste();
+    let main = `<h1>🏗️ Tragfähigkeit von Betonstützen</h1>${caption("Bewehrte und unbewehrte Stütze nach DIN EN 1992-1-1:2025-09")}`;
+    main += reiter("ui_haupt", [["bew", "🟥 Bewehrte Stütze"], ["ub", "🟦 Unbewehrte Stütze"], ["vg", "⚖️ Vergleich"]], true);
+    // Wie in Streamlit laufen alle Seiten; ein Fehler in der Betondeckung hält das Programm an.
+    const bew = seite_bewehrt();
+    if (ss.ui_haupt === "bew") main += bew.html;
+    if (!bew.stopp) {
+      if (ss.ui_haupt === "ub") main += seite_unbewehrt();
+      if (ss.ui_haupt === "vg") main += seite_vergleich();
+    }
+    document.getElementById("haupt").innerHTML = main;
+  }
+
+  // Knopf, auf den gerade gedrückt wird: Ändert ein Feld beim Verlassen die Seite, wird der Knopf danach ausgeführt.
+  let vorgemerkt = null, erledigt = null;
+
+  function aendern(key, wert) {
+    if (key === "e_system" && ss.e_system !== wert) ss.e_c_kr = wert === 1 ? 10 : 8;   // _system_gewechselt
+    ss[key] = wert;
+    knopf = {};
+    speichern();
+    zeichne();
+    if (vorgemerkt) {
+      const a = vorgemerkt;
+      vorgemerkt = null;
+      erledigt = a;
+      ausfuehren(a);
+    }
+  }
+
+  function zahlUebernehmen(inp) {
+    const key = inp.dataset.zahl;
+    let v = liesZahl(inp.value);
+    const min = parseFloat(inp.dataset.min), max = parseFloat(inp.dataset.max);
+    if (v === null) { inp.value = zahlText(ss[key], parseInt(inp.dataset.nd, 10)); return; }
+    if (Number.isFinite(min) && v < min) v = min;
+    if (Number.isFinite(max) && v > max) v = max;
+    if (v !== ss[key]) aendern(key, v);
+    else inp.value = zahlText(v, parseInt(inp.dataset.nd, 10));
+  }
+
+  function verbinden() {
+    const haupt = document.body;
+    haupt.addEventListener("change", (ev) => {
+      const t = ev.target;
+      if (t.dataset.zahl) return zahlUebernehmen(t);
+      if (t.dataset.auswahl) return aendern(t.dataset.auswahl, JSON.parse(t.value));
+      if (t.dataset.radio) return aendern(t.dataset.radio, t.value);
+      if (t.dataset.haken) return aendern(t.dataset.haken, t.checked);
+      if (t.dataset.zelle) {
+        const key = t.dataset.zelle, i = parseInt(t.dataset.zeile, 10), feld = t.dataset.spalte;
+        const tab = JSON.parse(JSON.stringify(ss[key]));
+        if (t.tagName === "SELECT") tab[i][feld] = t.value;
+        else {
+          let v = liesZahl(t.value);
+          const sp = (key === "tab_vg" ? SPALTEN_VG : SPALTEN_VAR).find((s) => s.feld === feld);
+          if (v !== null && sp) { if (v < sp.min) v = sp.min; if (v > sp.max) v = sp.max; }
+          tab[i][feld] = v === null ? (sp && sp.frei ? 0.0 : null) : v;
+        }
+        return aendern(key, tab);
+      }
+    });
+    haupt.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && ev.target.dataset && (ev.target.dataset.zahl || ev.target.dataset.zelle)) ev.target.blur();
+    });
+    haupt.addEventListener("toggle", (ev) => {
+      const t = ev.target;
+      if (t.dataset && t.dataset.kasten) { ss[t.dataset.kasten] = t.open; speichern(); }
+    }, true);
+    haupt.addEventListener("click", (ev) => {
+      const t = ev.target.closest("button");
+      if (!t) return;
+      if (t.dataset.schritt) {
+        const key = t.dataset.schritt;
+        const inp = document.getElementById("f_" + key);
+        const step = parseFloat(inp.dataset.step), min = parseFloat(inp.dataset.min), max = parseFloat(inp.dataset.max);
+        let v = PF.round(ss[key] + parseInt(t.dataset.richtung, 10) * step, 10);
+        v = Math.min(max, Math.max(min, v));
+        if (v !== ss[key]) aendern(key, v);
+        return;
+      }
+      if (t.dataset.reiter) { ss[t.dataset.reiter] = t.dataset.wert; speichern(); zeichne(); return; }
+      if (t.dataset.segment) { ss[t.dataset.segment] = t.dataset.wert; speichern(); zeichne(); return; }
+      if (t.dataset.neu) {
+        const key = t.dataset.neu;
+        const tab = JSON.parse(JSON.stringify(ss[key]));
+        tab.push(key === "tab_vg" ? { b: null, h: null, e0: 0.0 } : { b: null, h: null, N: null, c: _SEITE, e0: 0.0 });
+        return aendern(key, tab);
+      }
+      if (t.dataset.loeschen) {
+        const key = t.dataset.loeschen;
+        const tab = JSON.parse(JSON.stringify(ss[key]));
+        tab.splice(parseInt(t.dataset.zeile, 10), 1);
+        return aendern(key, tab);
+      }
+      if (t.dataset.pdf) { if (pdfAuftraege[t.dataset.pdf]) pdfAuftraege[t.dataset.pdf](); return; }
+      const a = t.dataset.aktion;
+      vorgemerkt = null;
+      if (!a) return;
+      if (erledigt === a) { erledigt = null; return; }
+      erledigt = null;
+      ausfuehren(a);
+    });
+    haupt.addEventListener("pointerdown", (ev) => {
+      const t = ev.target.closest && ev.target.closest("button[data-aktion]");
+      vorgemerkt = t ? t.dataset.aktion : null;
+      erledigt = null;
+    }, true);
+    document.getElementById("knopf-leiste").addEventListener("click", () => {
+      document.getElementById("seitenleiste").classList.toggle("offen");
+    });
+  }
+
+  function ausfuehren(a) {
+    {
+      const scrollY = window.scrollY;
+      if (a === "bew_rechnen") { bew_rechnen(); zeichne(); }
+      else if (a === "bew_var") { bew_var(); zeichne(); }
+      else if (a === "ub_rechnen") { ub_rechnen(); zeichne(); }
+      else if (a === "ub_var") { ub_var(); zeichne(); }
+      else if (a === "vg_rechnen") { ss._vg_aktiv = vg_faelle().length > 0; zeichne(); }
+      else if (a === "vg_csv") { herunterladen("vergleich_bewehrt_unbewehrt.csv", "\ufeff" + vg_csv(ss._vg_df), "text/csv;charset=utf-8"); return; }
+      else if (a === "balken_png") { balken_png(); return; }
+      else if (a === "balken_svg") { herunterladen("vergleich_balken.svg", VG.balken_fig(ss._vg_df).svg({}), "image/svg+xml"); return; }
+      else if (a === "balken_pdf") { balken_pdf(); return; }
+      else if (a === "vg_linie") {
+        ss._vg_linie = VG.linie(ss.vg_b, ss.vg_h, W.l0, W.fck, W.phi, W.c, W.bue, Math.trunc(W.dl), Math.trunc(W.n), ss.vg_emax, ss.vg_n, W.d1, W.c_kr, W.system);
+        zeichne();
+      }
+      window.scrollTo(0, scrollY);
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    try {
+      zeichne();
+      verbinden();
+    } catch (ex) {
+      document.getElementById("haupt").innerHTML = `<div class="meldung fehler">Fehler beim Start: ${esc(ex.message)}</div>`;
+      console.error(ex);
+    }
+  });
+})();
+
+</script>
+</body>
+</html>
