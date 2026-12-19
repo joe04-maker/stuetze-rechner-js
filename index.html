@@ -2900,7 +2900,7 @@ ${inhalt}
         n_k = NK.N_MIN_KREIS;
         out += caption(`Kreis: konstruktive Mindestbewehrung ${NK.N_MIN_KREIS} Ø12, gerechnet mit ${NK.N_MIN_KREIS} Ø${W.dl} (Anzahl unter „Bewehrung und Betondeckung“ ändern).`);
       }
-      out += `<button type="button" class="knopf haupt-knopf" data-aktion="bew_rechnen">Berechnen 🚀</button>`;
+      out += `<button type="button" class="knopf haupt-knopf" data-aktion="bew_rechnen">Berechnen </button>`;
       if (knopf.bew) out += knopf.bew;
     } else {
       out += varianten_eingabe("tab_bew_var");
@@ -2971,7 +2971,7 @@ ${inhalt}
         zahlFeld("ub_e0", "Ausmitte e0 (cm)", { min: 0.0, max: 100.0, step: 0.5 }) +
         zahlFeld("ub_N", "Charakt. Normalkraft N_k (kN)", { min: 1.0, max: 100000.0, step: 10.0 }) + "</div>";
       out += caption(`Aus der Seitenleiste: l₀ = ${fmt(W.l0, 2)} m, Beton ${UB.fck_klasse(W.fck)}, φ_eff,b = ${fmt(W.phi, 2)}`);
-      out += `<button type="button" class="knopf haupt-knopf" data-aktion="ub_rechnen">Berechnen 🚀</button>`;
+      out += `<button type="button" class="knopf haupt-knopf" data-aktion="ub_rechnen">Berechnen </button>`;
       if (knopf.ub) out += knopf.ub;
     } else {
       out += varianten_eingabe("tab_ub_var");
